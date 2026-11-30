@@ -12,7 +12,7 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\Processor;
 
 use ChamberOrchestra\CmsBundle\Processor\Reflection\RuntimeReflectionClass;
-use Doctrine\Common\Util\ClassUtils;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use Doctrine\Persistence\Proxy;
 
 class Reflector
@@ -31,6 +31,6 @@ class Reflector
             }
         }
 
-        return self::$cached[$class = ClassUtils::getClass($instance)] ??= new RuntimeReflectionClass($class);
+        return self::$cached[$class = RealClass::of($instance)] ??= new RuntimeReflectionClass($class);
     }
 }

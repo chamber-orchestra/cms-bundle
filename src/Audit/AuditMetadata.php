@@ -14,7 +14,7 @@ namespace ChamberOrchestra\CmsBundle\Audit;
 use ChamberOrchestra\CmsBundle\Audit\Attribute\Auditable;
 use ChamberOrchestra\CmsBundle\Audit\Attribute\AuditIgnore;
 use ChamberOrchestra\CmsBundle\Audit\Attribute\AuditTransform;
-use Doctrine\Common\Util\ClassUtils;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 
 /**
  * What the attributes say about a class of entities: is it journalled (`#[Auditable]` on it or on one of its parents), which actions, which properties are ignored or
@@ -32,7 +32,7 @@ final class AuditMetadata
      */
     public function of(object|string $entity): ?array
     {
-        $class = \is_object($entity) ? ClassUtils::getClass($entity) : $entity;
+        $class = \is_object($entity) ? RealClass::of($entity) : $entity;
         if (\array_key_exists($class, $this->classes)) {
             return $this->classes[$class];
         }

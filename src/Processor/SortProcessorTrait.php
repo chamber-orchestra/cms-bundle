@@ -12,10 +12,10 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\Processor;
 
 use ChamberOrchestra\CmsBundle\Processor\Helper\MoveDirection;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use ChamberOrchestra\DoctrineExtensionsBundle\Contracts\Entity\SoftDeleteInterface;
 use ChamberOrchestra\DoctrineSortBundle\Contracts\Entity\SortInterface;
 use ChamberOrchestra\DoctrineSortBundle\Mapping\Configuration\SortConfiguration;
-use Doctrine\Common\Util\ClassUtils;
 
 /**
  * @phpstan-require-extends CrudProcessor
@@ -33,7 +33,7 @@ trait SortProcessorTrait
             throw new \LogicException(\sprintf('Entity "%s" has no SortConfiguration.', $entity::class));
         }
 
-        $meta = $this->em->getClassMetadata(ClassUtils::getClass($entity));
+        $meta = $this->em->getClassMetadata(RealClass::of($entity));
         /** @var int|string|null $rawSortOrder */
         $rawSortOrder = $meta->getFieldValue($entity, $field = $config->getSortField());
         $sortOrder = (int) $rawSortOrder;
@@ -66,7 +66,7 @@ trait SortProcessorTrait
             return $sortOrder + $dir;
         }
 
-        $class = ClassUtils::getClass($entity);
+        $class = RealClass::of($entity);
         $er = $this->em->getRepository($class);
         $alias = 'n';
 

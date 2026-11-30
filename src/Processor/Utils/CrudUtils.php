@@ -16,10 +16,10 @@ use ChamberOrchestra\CmsBundle\Form\Dto\DtoCollection;
 use ChamberOrchestra\CmsBundle\Form\Dto\DtoInterface;
 use ChamberOrchestra\CmsBundle\Processor\Instantiator;
 use ChamberOrchestra\CmsBundle\Processor\Reflector;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use ChamberOrchestra\Meta\Entity\MetaTrait;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\Common\Util\ClassUtils;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ToManyAssociationMapping;
 use Doctrine\ORM\PersistentCollection;
@@ -289,7 +289,7 @@ readonly class CrudUtils
             return true;
         }
 
-        if ($this->em->getMetadataFactory()->isTransient($class = ClassUtils::getClass($object))) {
+        if ($this->em->getMetadataFactory()->isTransient($class = RealClass::of($object))) {
             return false;
         }
 
@@ -305,7 +305,7 @@ readonly class CrudUtils
             return $value->getTypeClass();
         }
 
-        $meta = $this->em->getClassMetadata(ClassUtils::getClass($object));
+        $meta = $this->em->getClassMetadata(RealClass::of($object));
 
         return $meta->getAssociationTargetClass($field);
     }
@@ -325,7 +325,7 @@ readonly class CrudUtils
             return $value;
         }
 
-        $meta = $this->em->getClassMetadata(ClassUtils::getClass($object));
+        $meta = $this->em->getClassMetadata(RealClass::of($object));
         $assoc = $meta->getAssociationMapping($field);
 
         /** @var class-string $targetEntity */

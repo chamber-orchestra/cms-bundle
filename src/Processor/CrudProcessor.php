@@ -21,6 +21,7 @@ use ChamberOrchestra\CmsBundle\Form\Dto\BulkUpdateDto;
 use ChamberOrchestra\CmsBundle\Form\Dto\DeleteDto;
 use ChamberOrchestra\CmsBundle\Form\Dto\DtoInterface;
 use ChamberOrchestra\CmsBundle\Processor\Utils\CrudUtils;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use ChamberOrchestra\DoctrineExtensionsBundle\Contracts\Entity\SoftDeleteInterface;
 use ChamberOrchestra\DoctrineExtensionsBundle\Contracts\Entity\ToggleInterface;
 use ChamberOrchestra\DoctrineExtensionsBundle\Repository\EntityRepository;
@@ -28,7 +29,6 @@ use ChamberOrchestra\DoctrineSortBundle\Contracts\Entity\SortInterface;
 use ChamberOrchestra\DoctrineSortBundle\Mapping\Configuration\SortConfiguration;
 use ChamberOrchestra\FileBundle\Mapping\Attribute\UploadableProperty;
 use ChamberOrchestra\MetadataBundle\EventSubscriber\MetadataConfigurationTrait;
-use Doctrine\Common\Util\ClassUtils;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\OneToOne;
@@ -89,7 +89,7 @@ class CrudProcessor implements CrudProcessorInterface
 
     public function updateEmbeddable(DtoInterface $dto, object $entity, object $embeddable): void
     {
-        $meta = $this->em->getClassMetadata(ClassUtils::getClass($entity));
+        $meta = $this->em->getClassMetadata(RealClass::of($entity));
         $this->em->beginTransaction();
         try {
             $this->dispatcher->dispatch(new UpdateEvent($meta, $entity));
@@ -219,7 +219,7 @@ class CrudProcessor implements CrudProcessorInterface
      */
     public function getClassMetadata(object $entity): ClassMetadata
     {
-        return $this->em->getClassMetadata(ClassUtils::getClass($entity));
+        return $this->em->getClassMetadata(RealClass::of($entity));
     }
 
     protected function getSnapshot(object $entity): object

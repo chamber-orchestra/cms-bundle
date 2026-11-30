@@ -17,8 +17,8 @@ use ChamberOrchestra\CmsBundle\Events\PostSyncEvent;
 use ChamberOrchestra\CmsBundle\Events\SyncEvent;
 use ChamberOrchestra\CmsBundle\Events\UpdateEvent;
 use ChamberOrchestra\CmsBundle\Exception\LogicException;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\Common\Util\ClassUtils;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\Mapping\OwningSideMapping;
@@ -121,7 +121,7 @@ class InversedCollectionSubscriber implements EventSubscriberInterface
             $object->__load();
         }
 
-        $meta = $this->em->getClassMetadata(ClassUtils::getClass($object));
+        $meta = $this->em->getClassMetadata(RealClass::of($object));
         /** @var Collection<int, object> $collection */
         $collection = $meta->getFieldValue($object, $field);
 
