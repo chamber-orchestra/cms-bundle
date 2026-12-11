@@ -44,6 +44,8 @@ class DeleteType extends AbstractType
     {
         $resolver->setDefaults([
             'method' => 'DELETE',
+            // forced like in the bulk forms: a delete must not depend on the global form setting
+            'csrf_protection' => true,
             'class' => null,
             // the owner of the content entries that may be deleted with this form: a hidden id of an entry of another owner is rejected
             'owner' => null,
