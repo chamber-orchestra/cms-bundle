@@ -98,7 +98,6 @@
       "Tests\\": "tests/"
     }
   },
-  "minimum-stability": "beta",
   "config": {
     "sort-packages": true,
     "allow-plugins": {
@@ -111,6 +110,5 @@
     "cs-check": "vendor/bin/php-cs-fixer fix --dry-run --diff",
     "twig-check": "vendor/bin/twig-cs-fixer lint",
     "twig-fix": "vendor/bin/twig-cs-fixer fix"
-  },
-  "prefer-stable": true
+  }
 }
