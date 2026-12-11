@@ -31,6 +31,7 @@ A Symfony bundle providing a full CMS admin panel with CRUD operations, form han
 
 **Package:** `chamber-orchestra/cms-bundle`
 **Requirements:** PHP ^8.5, Symfony 8.2 components
+**Versioning:** the bundle's version will most likely NOT follow the Symfony releases (it is not tied to Symfony's 8.x number). Its own tags (`v8.2.x` today) describe the bundle; the supported Symfony range is whatever `composer.json` requires. Do not assume a new Symfony minor means a new bundle minor.
 **Namespace:** `ChamberOrchestra\CmsBundle` (PSR-4 from `src/`)
 **Bundle class:** `ChamberOrchestraCmsBundle`
 **Main branch:** `main`
