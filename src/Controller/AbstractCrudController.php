@@ -1127,9 +1127,9 @@ abstract class AbstractCrudController extends AbstractController implements Crud
                     $parentId = $parent->getId(); // @phpstan-ignore method.notFound
                     $root->add('common.nav.parent', [
                         'label' => $this->translator->trans('common.nav.parent', [
-                            'type' => \htmlspecialchars((string) $parentOptions['title']),
+                            'type' => \htmlspecialchars(\is_string($parentOptions['title']) ? $parentOptions['title'] : ''),
                             // the label of the menu is HTML (an icon): the title of the record is data
-                            'label' => \htmlspecialchars((string) $this->getEntityLabel($parent, $parentOptions)),
+                            'label' => \htmlspecialchars($this->getEntityLabel($parent, $parentOptions) ?? ''),
                         ], 'cms'),
                         'route' => $parentUpdate['route'],
                         'route_params' => $parentUpdateRouteParams + ['id' => (string) $parentId],

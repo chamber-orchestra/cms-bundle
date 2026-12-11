@@ -196,7 +196,6 @@ class CrudControllerConfigurator
                 foreach (['name', 'title', 'id'] as $prop) {
                     try {
                         $prop = $class->getProperty($prop);
-                        $prop->setAccessible(true);
 
                         return (string) $prop->getValue($entity); // @phpstan-ignore cast.string
                     } catch (\ReflectionException $e) {

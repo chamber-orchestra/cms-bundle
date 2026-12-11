@@ -12,6 +12,8 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\EventSubscriber;
 
 use ChamberOrchestra\CmsBundle\Entity\ContentEntry;
+use ChamberOrchestra\CmsBundle\Exception\InvalidUploadException;
+use ChamberOrchestra\CmsBundle\Upload\UploadPolicy;
 use ChamberOrchestra\FileBundle\Model\File as FileModel;
 use ChamberOrchestra\FileBundle\NamingStrategy\HashingNamingStrategy;
 use ChamberOrchestra\FileBundle\Storage\StorageResolver;
@@ -20,6 +22,7 @@ use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Events;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[AsDoctrineListener(event: Events::prePersist)]
 #[AsDoctrineListener(event: Events::preUpdate)]
@@ -28,6 +31,7 @@ final class ContentEntryUploadSubscriber
     public function __construct(
         private readonly StorageResolver $storage,
         private readonly HashingNamingStrategy $strategy,
+        private readonly ValidatorInterface $validator,
     ) {
     }
 
@@ -63,6 +67,8 @@ final class ContentEntryUploadSubscriber
         $data = $entity->getData();
         $changed = false;
 
+        // all the files are looked at before the first is stored: a bad one leaves no stored file of its neighbours behind
+        $this->assertUploadsAllowed($data);
         $this->processArray($data, $changed);
         $this->sortCollections($data, $entity->getContentType()->getSchema(), $changed);
 
@@ -113,6 +119,19 @@ final class ContentEntryUploadSubscriber
             }
 
             $data[$name] = $sorted;
+        }
+    }
+
+    /** @param array<mixed> $data */
+    private function assertUploadsAllowed(array $data): void
+    {
+        foreach ($data as $value) {
+            if ($value instanceof UploadedFile && null !== $violation = UploadPolicy::violation($this->validator, $value)) {
+                throw new InvalidUploadException(\sprintf('The file "%s" is not accepted: %s', $value->getClientOriginalName(), $violation));
+            }
+            if (\is_array($value)) {
+                $this->assertUploadsAllowed($value);
+            }
         }
     }
 

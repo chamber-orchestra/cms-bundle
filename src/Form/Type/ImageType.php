@@ -11,8 +11,8 @@ declare(strict_types=1);
 
 namespace ChamberOrchestra\CmsBundle\Form\Type;
 
+use ChamberOrchestra\CmsBundle\Upload\UploadPolicy;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\Image;
 
 class ImageType extends FileType
 {
@@ -23,7 +23,10 @@ class ImageType extends FileType
         $resolver->setDefaults([
             'required' => false,
             'attr' => ['accept' => 'image/*'],
-            'constraints' => [new Image()],
+            'mime_types' => UploadPolicy::IMAGE_TYPES,
+            'extensions' => UploadPolicy::IMAGE_EXTENSIONS,
+            // type, extension, bytes and pixels as the upload of the editor has them
+            'constraints' => [UploadPolicy::image()],
         ]);
     }
 

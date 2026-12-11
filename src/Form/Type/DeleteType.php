@@ -27,11 +27,13 @@ class DeleteType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var object|null $owner */
+        $owner = $options['owner'];
         $builder
             ->add('entity', HiddenEntityType::class, [
                 'class' => $options['class'],
                 'required' => true,
-                'constraints' => $this->entityConstraints($options['owner']),
+                'constraints' => $this->entityConstraints($owner),
             ])
             ->add('targetPath', HiddenType::class, [
                 'required' => false,

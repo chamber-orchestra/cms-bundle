@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace ChamberOrchestra\CmsBundle\Form\Type;
 
+use ChamberOrchestra\CmsBundle\Upload\UploadPolicy;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -38,18 +39,18 @@ class FileType extends AbstractType
             'error_bubbling' => false,
             'required' => false,
             'multiple' => false,
+            // the media types and extensions of the field; none: what UploadPolicy allows (documents and pictures, 10M)
             'mime_types' => [],
+            'extensions' => [],
             'attr' => static fn (Options $options): array => [
                 'accept' => \implode(',', (array) $options['mime_types']), // @phpstan-ignore argument.type
             ],
             'constraints' => static function (Options $options): array {
-                /** @var array<string> $mimeTypes */
+                /** @var list<string> $mimeTypes */
                 $mimeTypes = $options['mime_types'];
-                $constraints = [
-                    new \Symfony\Component\Validator\Constraints\File(
-                        mimeTypes: $mimeTypes,
-                    ),
-                ];
+                /** @var list<string> $extensions */
+                $extensions = $options['extensions'];
+                $constraints = [UploadPolicy::file($mimeTypes, $extensions)];
 
                 if ($options['multiple']) {
                     $constraints = [new All($constraints)];

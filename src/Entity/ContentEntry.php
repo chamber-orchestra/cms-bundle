@@ -89,7 +89,7 @@ class ContentEntry implements SoftDeleteInterface, SortInterface
         // @phpstan-ignore-next-line
         $id = $owner->getId();
 
-        return null !== $this->ownerId && null !== $id && RealClass::of($owner) === $this->ownerClass && (string) $id === $this->ownerId;
+        return null !== $this->ownerId && (\is_scalar($id) || $id instanceof \Stringable) && RealClass::of($owner) === $this->ownerClass && (string) $id === $this->ownerId;
     }
 
     public function getOwnerId(): ?string

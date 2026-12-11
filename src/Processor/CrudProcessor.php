@@ -284,8 +284,6 @@ class CrudProcessor implements CrudProcessorInterface
         } while ($class = $class->getParentClass());
 
         foreach ($properties as $property) {
-            $property->setAccessible(true);
-
             $name = $property->getName();
             if ('id' === $name || 'slug' === $name) {
                 $property->setValue($cloned, null);
@@ -310,7 +308,6 @@ class CrudProcessor implements CrudProcessorInterface
                     continue;
                 }
                 $mappedProp = $refClass->getProperty($mappedBy);
-                $mappedProp->setAccessible(true);
                 /** @var File|null $oldFile */
                 $oldFile = $property->isInitialized($cloned) ? $property->getValue($cloned) : null;
                 if (!$oldFile) {
