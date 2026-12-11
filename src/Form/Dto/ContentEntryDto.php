@@ -13,6 +13,7 @@ namespace ChamberOrchestra\CmsBundle\Form\Dto;
 
 use ChamberOrchestra\CmsBundle\Entity\ContentEntry;
 use ChamberOrchestra\CmsBundle\Entity\ContentType;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 
 class ContentEntryDto extends AbstractDto
 {
@@ -27,7 +28,7 @@ class ContentEntryDto extends AbstractDto
         parent::__construct(ContentEntry::class);
         $this->contentType = $contentType;
         if (null !== $owner) {
-            $this->ownerClass = $owner::class;
+            $this->ownerClass = RealClass::of($owner);
             // @phpstan-ignore-next-line
             $this->ownerId = (string) $owner->getId();
         }
