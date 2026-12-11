@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+ * This file is part of the ChamberOrchestra package.
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+namespace Tests\Integrational;
+
+use ChamberOrchestra\DoctrineClockBundle\ChamberOrchestraDoctrineClockBundle;
+use ChamberOrchestra\DoctrineExtensionsBundle\ChamberOrchestraDoctrineExtensionsBundle;
+use ChamberOrchestra\DoctrineSortBundle\ChamberOrchestraDoctrineSortBundle;
+use ChamberOrchestra\MetadataBundle\ChamberOrchestraMetadataBundle;
+use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\HttpKernel\Kernel;
+use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
+
+/**
+ * The kernel of the tests of the controllers: the entities of the bundle and the sort, clock and soft delete extensions they use, sessions and CSRF protection.
+ */
+final class CmsKernel extends Kernel
+{
+    use MicroKernelTrait;
+
+    public function registerBundles(): iterable
+    {
+        return [
+            new FrameworkBundle(),
+            new DoctrineBundle(),
+            new ChamberOrchestraMetadataBundle(),
+            new ChamberOrchestraDoctrineExtensionsBundle(),
+            new ChamberOrchestraDoctrineClockBundle(),
+            new ChamberOrchestraDoctrineSortBundle(),
+        ];
+    }
+
+    protected function configureContainer(ContainerConfigurator $container): void
+    {
+        $container->extension('framework', [
+            'secret' => 'test_secret',
+            'test' => true,
+            'csrf_protection' => true,
+            'session' => ['storage_factory_id' => 'session.storage.factory.mock_file'],
+            'router' => ['utf8' => true],
+            'http_method_override' => false,
+        ]);
+        $dbUrl = $_ENV['CMS_BUNDLE_TEST_DB_URL'] ?? $_SERVER['CMS_BUNDLE_TEST_DB_URL'] ?? null;
+        $container->extension('doctrine', [
+            'dbal' => null !== $dbUrl ? ['url' => $dbUrl] : ['driver' => 'pdo_pgsql', 'host' => '/var/run/postgresql', 'dbname' => 'cms_bundle_test', 'user' => \get_current_user(), 'server_version' => '17'],
+            'orm' => [
+                'mappings' => [
+                    'Tests' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/tests/Integrational/Entity', 'prefix' => 'Tests\\Integrational\\Entity', 'is_bundle' => false],
+                    'Cms' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/src/Entity', 'prefix' => 'ChamberOrchestra\\CmsBundle\\Entity', 'is_bundle' => false],
+                ],
+            ],
+        ]);
+        $container->extension('chamber_orchestra_metadata', []);
+        $container->extension('chamber_orchestra_doctrine_extensions', []);
+        $container->extension('chamber_orchestra_doctrine_clock', []);
+        $container->extension('chamber_orchestra_doctrine_sort', []);
+        $container->services()
+            ->alias('test.csrf_token_manager', 'security.csrf.token_manager')
+            ->public();
+    }
+
+    protected function configureRoutes(RoutingConfigurator $routes): void
+    {
+        // where a controller redirects to after an operation
+        $routes->add('cms_test_sort_article_index', '/articles')->controller('kernel::index');
+    }
+
+    public function getCacheDir(): string
+    {
+        return $this->getProjectDir().'/var/cache/cms_'.$this->environment;
+    }
+
+    public function getProjectDir(): string
+    {
+        return \dirname(__DIR__, 2);
+    }
+}

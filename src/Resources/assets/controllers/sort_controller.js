@@ -22,7 +22,8 @@ export default class extends Controller {
         const up = link.dataset.direction === 'up';
         const neighbour = up ? row.previousElementSibling : row.nextElementSibling;
         try {
-            const response = await fetch(link.getAttribute('href'), { method: 'POST', credentials: 'same-origin' });
+            // the move changes data: the server wants the CSRF token of the link (`data-token`) before it does anything
+            const response = await fetch(link.getAttribute('href'), { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': link.dataset.token ?? '' } });
             if (response.ok && neighbour?.matches('[data-sort-order]')) {
                 up ? neighbour.before(row) : neighbour.after(row);
             }

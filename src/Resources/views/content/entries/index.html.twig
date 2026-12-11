@@ -38,12 +38,12 @@
                         <div class="btn-group btn-group-sm">
                             {%- if move is defined and move is not null -%}
                                 <a href="{{ path(move.route, move.route_params|merge({entryId: entry.id, direction: 'up'})) }}"
-                                   data-toggle="move" data-direction="up"
+                                   data-toggle="move" data-token="{{ csrf_token('cms_entries_move') }}" data-direction="up"
                                    class="btn btn-solid theme-warning btn-sm" title="{{ 'common.move_up'|trans }}">
                                     <i class="fas fa-fw fa-angle-up"></i>
                                 </a>
                                 <a href="{{ path(move.route, move.route_params|merge({entryId: entry.id, direction: 'down'})) }}"
-                                   data-toggle="move" data-direction="down"
+                                   data-toggle="move" data-token="{{ csrf_token('cms_entries_move') }}" data-direction="down"
                                    class="btn btn-solid theme-warning btn-sm" title="{{ 'common.move_down'|trans }}">
                                     <i class="fas fa-fw fa-angle-down"></i>
                                 </a>

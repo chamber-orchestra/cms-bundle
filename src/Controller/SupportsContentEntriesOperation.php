@@ -173,6 +173,7 @@ trait SupportsContentEntriesOperation // @phpstan-ignore trait.unused
     #[Route('/{id}/entries/{entryId}/move/{direction<up|down>}', name: 'entries_move', methods: ['POST'])]
     public function entriesMove(object|string|int $id, object|string|int $entryId, string $direction): Response|ViewInterface
     {
+        $this->denyUnlessCsrfValid(self::CSRF_ENTRIES_MOVE);
         $this->resolveEntryParent($id);
 
         $entry = \is_object($entryId)
@@ -183,7 +184,7 @@ trait SupportsContentEntriesOperation // @phpstan-ignore trait.unused
             throw $this->createNotFoundException(\sprintf('ContentEntry "%s" not found.', $entryId));
         }
 
-        return $this->doMove($entry, $direction);
+        return $this->doMove($entry, $direction, self::CSRF_ENTRIES_MOVE);
     }
 
     #[Route('/{id}/entries/delete', name: 'entries_delete', methods: ['DELETE'])]

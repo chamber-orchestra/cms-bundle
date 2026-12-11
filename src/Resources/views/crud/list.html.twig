@@ -149,6 +149,7 @@
                                     <a href="{{ path(move.route, move.route_params|merge({id: entity.id, direction: 'up'})) }}"
                                        {#
                                        #}data-toggle="move" {#
+                                       #}data-token="{{ csrf_token('cms_move') }}" {#
                                        #}data-direction="up" {#
                                        #}class="btn btn-solid theme-warning" {#
                                        #}title="{{ 'common.move_up'|trans }}" {#
@@ -159,6 +160,7 @@
                                     <a href="{{ path(move.route, move.route_params|merge({id: entity.id, direction: 'down'})) }}"
                                        {#
                                        #}data-toggle="move" {#
+                                       #}data-token="{{ csrf_token('cms_move') }}" {#
                                        #}data-direction="down" {#
                                        #}class="btn btn-solid theme-warning" {#
                                        #}title="{{ 'common.move_down'|trans }}" {#
@@ -180,29 +182,30 @@
                             </a>
                     {%- endif -%}
                     {%- if copy is defined and copy is not null and class is instanceof('\\ChamberOrchestra\\CmsBundle\\Contracts\\Entity\\CopyInterface') -%}
-                        <a href="{{ path(copy.route, copy.route_params|merge({id: entity.id})) }}"
-                           {#
-                           #}data-toggle="copy" {#
-                           #}class="btn btn-solid theme-warning" {#
-                           #}title="{{ 'common.copy'|trans }}" {#
-                           #}aria-label="{{ 'common.copy'|trans }}" {#
-                        #}>
-                            <i class="fas fa-fw fa-copy"></i>
-                        </a>
+                        <form method="post" action="{{ path(copy.route, copy.route_params|merge({id: entity.id})) }}" class="d-inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('cms_copy') }}">
+                            <button type="submit" class="btn btn-solid theme-warning" {#
+                            #}title="{{ 'common.copy'|trans }}" {#
+                            #}aria-label="{{ 'common.copy'|trans }}">
+                                <i class="fas fa-fw fa-copy"></i>
+                            </button>
+                        </form>
                     {% endif %}
                     {%- if toggle is defined and toggle is not null and class is instanceof('\\ChamberOrchestra\\DoctrineExtensionsBundle\\Contracts\\Entity\\ToggleInterface') -%}
-                            <a href="{{ path(toggle.route, toggle.route_params|merge({id: entity.id})) }}"
-                               class="btn {{ entity.enabled ? 'btn-solid theme-info' : 'btn-outline theme-info' }}"
-                               data-bs-toggle="tooltip"
-                               title="{{ entity.enabled ? 'common.toggle_off'|trans : 'common.toggle_on'|trans }}"
-                               aria-label="{{ entity.enabled ? 'common.toggle_off'|trans : 'common.toggle_on'|trans }}"
-                            >
-                                {%- if entity.enabled -%}
-                                    <i class="fas fa-fw fa-eye-slash"></i>
-                                {%- else -%}
-                                    <i class="fas fa-fw fa-eye"></i>
-                                {%- endif -%}
-                            </a>
+                            <form method="post" action="{{ path(toggle.route, toggle.route_params|merge({id: entity.id})) }}" class="d-inline">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cms_toggle') }}">
+                                <button type="submit" class="btn {{ entity.enabled ? 'btn-solid theme-info' : 'btn-outline theme-info' }}"
+                                        data-bs-toggle="tooltip"
+                                        title="{{ entity.enabled ? 'common.toggle_off'|trans : 'common.toggle_on'|trans }}"
+                                        aria-label="{{ entity.enabled ? 'common.toggle_off'|trans : 'common.toggle_on'|trans }}"
+                                >
+                                    {%- if entity.enabled -%}
+                                        <i class="fas fa-fw fa-eye-slash"></i>
+                                    {%- else -%}
+                                        <i class="fas fa-fw fa-eye"></i>
+                                    {%- endif -%}
+                                </button>
+                            </form>
                     {%- endif -%}
 
                     {%- if delete_form is defined and delete_form -%}

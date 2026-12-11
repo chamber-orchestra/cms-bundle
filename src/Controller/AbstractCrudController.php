@@ -54,6 +54,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -69,6 +70,12 @@ abstract class AbstractCrudController extends AbstractController implements Crud
     private const array NAV_ICONS = ['index' => 'fa-list', 'create' => 'fa-plus', 'update' => 'fa-pen', 'meta' => 'fa-tags', 'export' => 'fa-download'];
 
     public const CRUD_CONTROLLER_TAG = 'cms.crud_controller';
+
+    /** The ids of the CSRF tokens of the operations that have no Symfony form (a POST of a link or a script): `csrf_token(id)` in the template, the field `_token` or the header `X-CSRF-Token`. */
+    public const CSRF_TOGGLE = 'cms_toggle';
+    public const CSRF_COPY = 'cms_copy';
+    public const CSRF_MOVE = 'cms_move';
+    public const CSRF_ENTRIES_MOVE = 'cms_entries_move';
 
     /** @var array<string, mixed> */
     protected array $options = [];
@@ -116,6 +123,19 @@ abstract class AbstractCrudController extends AbstractController implements Crud
     {
         $this->options = $options;
         $this->configurator = new CrudControllerConfigurator();
+    }
+
+    /**
+     * The check goes first, before anything is read for the change or written: a request without a valid token changes nothing.
+     */
+    protected function denyUnlessCsrfValid(string $tokenId): void
+    {
+        $request = $this->getRequest();
+        $token = $request->request->has('_token') ? $request->request->getString('_token') : (string) $request->headers->get('X-CSRF-Token', '');
+
+        if (!$this->isCsrfTokenValid($tokenId, $token)) {
+            throw new AccessDeniedHttpException('Invalid CSRF token.');
+        }
     }
 
     private function getRequest(): Request
@@ -863,6 +883,7 @@ abstract class AbstractCrudController extends AbstractController implements Crud
      */
     protected function doToggle(ToggleInterface $entity, array $options = []): Response|ViewInterface
     {
+        $this->denyUnlessCsrfValid(self::CSRF_TOGGLE);
         $options = $this->resolve($options);
         $this->processor->toggle($entity);
         $this->addFlash('success', $entity->isEnabled() ? 'crud.flash.enabled' : 'crud.flash.disabled');
@@ -966,8 +987,9 @@ abstract class AbstractCrudController extends AbstractController implements Crud
         return $this->createForm(BulkOperationForm::class, new BulkOperationDto(), $formOptions);
     }
 
-    protected function doMove(object $entity, string $direction): Response|ViewInterface
+    protected function doMove(object $entity, string $direction, string $csrfTokenId = self::CSRF_MOVE): Response|ViewInterface
     {
+        $this->denyUnlessCsrfValid($csrfTokenId);
         $this->processor->move($entity, $direction);
 
         return $this->createSuccessResponse();
@@ -1285,6 +1307,7 @@ abstract class AbstractCrudController extends AbstractController implements Crud
      */
     protected function doCopy(object $entity, array $options = []): Response|ViewInterface
     {
+        $this->denyUnlessCsrfValid(self::CSRF_COPY);
         $options = $this->resolve($options);
         $this->processor->copy($entity);
         $this->addFlash('success', 'crud.flash.copied');

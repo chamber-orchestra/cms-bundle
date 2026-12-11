@@ -129,7 +129,7 @@ export default class extends Controller {
             const body = new FormData();
             body.append('file', file);
             try {
-                const response = await fetch(this.element.dataset.wysiwygFileUrl, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const response = await fetch(this.element.dataset.wysiwygFileUrl, { method: 'POST', body, headers: this.uploadHeaders() });
                 const data = await response.json();
                 if (!response.ok || !data.location) throw new Error(data.error ?? response.statusText);
                 this.editor.chain().focus().insertContent({ type: 'text', text: data.name ?? file.name, marks: [{ type: 'link', attrs: { href: data.location } }] }).run();
@@ -140,11 +140,16 @@ export default class extends Controller {
         input.click();
     }
 
+    // the upload endpoints want the CSRF token (`data-wysiwyg-token`): without a valid one nothing is stored
+    uploadHeaders() {
+        return { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': this.element.dataset.wysiwygToken ?? '' };
+    }
+
     async upload(file) {
         const body = new FormData();
         body.append('file', file);
         try {
-            const response = await fetch(this.element.dataset.wysiwygUploadUrl, { method: 'POST', body, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const response = await fetch(this.element.dataset.wysiwygUploadUrl, { method: 'POST', body, headers: this.uploadHeaders() });
             const data = await response.json();
             if (!response.ok || !data.location) throw new Error(data.error ?? response.statusText);
             this.editor.chain().focus().setImage({ src: data.location }).run();
