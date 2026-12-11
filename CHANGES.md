@@ -5,6 +5,7 @@ After the upgrade: clear the Symfony cache (the templates changed) and rebuild t
 
 ## Breaking
 - **Forms that do not answer with the JSON envelope opt out with `data-type="manual"`** (the form component sends every other form by XHR). Added to the audit restore and filter forms, the login form and the search box; the bulk forms used `data-manual`, which nothing read: they use `data-type="manual"` now (an overridden template or script that sets `data-manual` must switch). `tests/Unit/Twig/FormsOptOutTest.php` checks every template.
+- **Twig 4 beta verified on released packages (8.2.5).** With menu/image/pagination 8.2.1 the suite passes on Twig 4.0.0-beta1 (the path-repository fixture `composer.twig4.json` is no longer needed and is removed).
 - **Twig 4 ready.** The `spaceless` filter is replaced by `cms_compact_html` in the templates of the bundle (Twig deprecated it in 3.12 and removed it in Twig 4; the whole page
   was escaped as text without it). Your own templates that override one of ours and use `{% apply spaceless %}` keep working on Twig 3 and need the change on Twig 4. Twig 4 itself is verified only with path repositories (`composer.twig4.json`, 4.0.0-beta1): the released menu-, image- and pagination-bundle v8.2.0 require `twig/twig ^3.29`, so a released cms-bundle installs on Twig 3 until their next releases (which allow `^4.0`).
   `macro/html.html.twig`: `attributes(attr, translation_domain = null, attr_translation_parameters = {})` (it failed with "Variable translation_domain does not exist" for a

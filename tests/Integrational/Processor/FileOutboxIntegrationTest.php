@@ -426,15 +426,34 @@ final class FileOutboxIntegrationTest extends KernelTestCase
         self::assertSame(130, $this->outboxRows());
         $this->em->commit();
 
-        self::getContainer()->get('test.outbox')->drainWritten(); // the terminate of the request: one batch
-        self::assertSame(30, $this->outboxRows(), 'a batch is 100 rows');
-
-        self::assertStringContainsString('Processed 30 file operation(s).', $this->worker('command'));
+        // the process died before the terminate: nothing of the 130 rows was drained, the command takes them batch after batch
+        self::assertStringContainsString('Processed 130 file operation(s).', $this->worker('command'));
         self::assertSame(0, $this->outboxRows());
         foreach ($sources as $source) {
             self::assertFileDoesNotExist($source);
         }
         $this->assertNoneExists($watched);
+    }
+
+    #[Test]
+    public function theRequestPathDrainCompletesAQueueOfMoreThanOneBatch(): void
+    {
+        $sources = [];
+        $this->em->beginTransaction();
+        for ($i = 0; $i < 130; ++$i) {
+            $entity = $this->createImage('r'.$i);
+            $sources[] = $this->dir.$entity->getFilePath();
+            $this->deleteEntity($entity);
+        }
+        self::assertSame(130, $this->outboxRows());
+        $this->em->commit();
+
+        self::getContainer()->get('test.outbox')->drainWritten(); // the terminate of the request: the budget of file-bundle 8.2.1 is 1000 rows
+
+        self::assertSame(0, $this->outboxRows());
+        foreach ($sources as $source) {
+            self::assertFileDoesNotExist($source);
+        }
     }
 
     #[Test]
@@ -468,7 +487,6 @@ final class FileOutboxIntegrationTest extends KernelTestCase
     #[Test]
     public function aCommittedRowThatWasNeverProcessedDoesNotRemoveANewObjectThatTookTheName(): void
     {
-        self::markTestSkipped('file-bundle gap: Outbox::enqueue() records no version of the stored object, it is recorded when the row is first processed; a name reused before that is removed. Remove this line once enqueue() records it.');
         $image = $this->createImage('a');
         $source = $this->dir.$image->getFilePath();
 
