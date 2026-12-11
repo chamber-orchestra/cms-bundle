@@ -27,6 +27,7 @@ use ChamberOrchestra\CmsBundle\Form\Type\BulkUpdateForm;
 use ChamberOrchestra\CmsBundle\Form\Type\DeleteType;
 use ChamberOrchestra\CmsBundle\Form\Type\MetaTranslatableType;
 use ChamberOrchestra\CmsBundle\Form\Type\MetaType;
+use ChamberOrchestra\CmsBundle\Generator\CsvCell;
 use ChamberOrchestra\CmsBundle\Generator\CsvGeneratorInterface;
 use ChamberOrchestra\CmsBundle\Processor\CrudProcessor;
 use ChamberOrchestra\DoctrineExtensionsBundle\Contracts\Entity\ToggleInterface;
@@ -934,7 +935,7 @@ abstract class AbstractCrudController extends AbstractController implements Crud
                 return;
             }
             \fwrite($out, "\xEF\xBB\xBF");
-            \fputcsv($out, $headers, ';', '"', '\\');
+            \fputcsv($out, \array_map(CsvCell::safe(...), $headers), ';', '"', '\\');
             foreach ($queryBuilder->getQuery()->toIterable([], \Doctrine\ORM\Query::HYDRATE_SCALAR) as $row) {
                 $line = [];
                 foreach ($columns as $column) {
@@ -943,7 +944,7 @@ abstract class AbstractCrudController extends AbstractController implements Crud
                         $value instanceof \DateTimeInterface => $value->format('Y-m-d H:i:s'),
                         $value instanceof \BackedEnum => $value->value,
                         \is_bool($value) => $value ? '1' : '0',
-                        \is_scalar($value) => $value,
+                        \is_scalar($value) => CsvCell::safe($value),
                         default => '',
                     };
                 }

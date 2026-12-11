@@ -34,10 +34,10 @@ class CsvGenerator implements CsvGeneratorInterface
         $handle = $this->open($file);
         $fields = empty($options['index']['export']) ? \array_keys($options['index']['fields']) : $options['index']['export'];
 
-        \fputcsv($handle, $this->getHeaders($fields, $options), $this->delimiter);
+        \fputcsv($handle, \array_map(CsvCell::safe(...), $this->getHeaders($fields, $options)), $this->delimiter);
 
         foreach ($this->buildIndex($options) as $entity) {
-            \fputcsv($handle, $this->prepareData($fields, $entity), $this->delimiter);
+            \fputcsv($handle, \array_map(CsvCell::safe(...), $this->prepareData($fields, $entity)), $this->delimiter);
         }
 
         \fclose($handle);
