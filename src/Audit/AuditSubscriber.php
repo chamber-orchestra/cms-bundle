@@ -15,6 +15,7 @@ use ChamberOrchestra\CmsBundle\Audit\Attribute\Auditable;
 use ChamberOrchestra\CmsBundle\Audit\Entity\AuditLog;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\OnClearEventArgs;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Events;
@@ -32,6 +33,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 #[AsDoctrineListener(event: Events::onFlush)]
 #[AsDoctrineListener(event: Events::postFlush)]
+#[AsDoctrineListener(event: Events::onClear)]
 final class AuditSubscriber
 {
     /** A field with such a name is written as a mask even without `#[AuditTransform]` (a safety net: a password must not reach the journal because an attribute was forgotten). */
@@ -59,8 +61,15 @@ final class AuditSubscriber
     ) {
     }
 
+    /** Lines of a flush that failed (or of an entity manager that was cleared) must not reach the journal with the next flush. */
+    public function onClear(OnClearEventArgs $args): void
+    {
+        $this->pending = [];
+    }
+
     public function onFlush(OnFlushEventArgs $args): void
     {
+        $this->pending = [];
         $user = $this->actor();
         if (null === $user) {
             return;

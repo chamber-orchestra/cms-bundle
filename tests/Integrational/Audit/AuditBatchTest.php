@@ -16,6 +16,7 @@ use ChamberOrchestra\CmsBundle\Audit\AuditSubscriber;
 use ChamberOrchestra\CmsBundle\Audit\AuditWriter;
 use ChamberOrchestra\CmsBundle\Audit\Entity\AuditLog;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -59,7 +60,7 @@ final class AuditBatchTest extends KernelTestCase
         /** @var Connection $connection */
         $connection = $this->em->getConnection();
         $subscriber = new AuditSubscriber($security, $requests, new AuditWriter($connection, new AuditSigner($integrity, 'secret')), '/', silentFailures: false);
-        $this->em->getEventManager()->addEventListener([Events::onFlush, Events::postFlush], $subscriber);
+        $this->em->getEventManager()->addEventListener([Events::onFlush, Events::postFlush, Events::onClear], $subscriber);
     }
 
     public function testManyRowsAreWrittenWithFewStatements(): void
@@ -114,5 +115,27 @@ final class AuditBatchTest extends KernelTestCase
         self::assertSame(64, \strlen((string) $row['signature']));
         $signer = new AuditSigner(true, 'secret');
         self::assertTrue($signer->verify($row['signature'], $row['id'], $row['occurred_at'], $row['actor'], $row['action'], $row['entity_class'], $row['entity_id'], $row['entity_label'], \json_decode((string) $row['changes'], true), $row['ip']));
+    }
+
+    public function testAFailedFlushLeavesNoLinesForTheNextOne(): void
+    {
+        $this->subscribe();
+        $bad = new TestAuditedItem();
+        $bad->title = \str_repeat('x', 400); // does not fit the column: the flush fails after onFlush has collected its line
+        $this->em->persist($bad);
+        try {
+            $this->em->flush();
+            self::fail('the flush must fail');
+        } catch (\Throwable) {
+        }
+
+        // a fresh entity manager of the same listener (a worker that was reset)
+        $next = new EntityManager($this->em->getConnection(), $this->em->getConfiguration(), $this->em->getEventManager());
+        $good = new TestAuditedItem();
+        $good->title = 'Good';
+        $next->persist($good);
+        $next->flush();
+
+        self::assertSame(['Good'], $this->em->getConnection()->fetchFirstColumn('SELECT entity_label FROM audit_log'));
     }
 }
