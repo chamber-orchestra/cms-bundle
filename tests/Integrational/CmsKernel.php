@@ -60,6 +60,7 @@ final class CmsKernel extends Kernel
                 'mappings' => [
                     'Tests' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/tests/Integrational/Entity', 'prefix' => 'Tests\\Integrational\\Entity', 'is_bundle' => false],
                     'Cms' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/src/Entity', 'prefix' => 'ChamberOrchestra\\CmsBundle\\Entity', 'is_bundle' => false],
+                    'CmsAudit' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/src/Audit/Entity', 'prefix' => 'ChamberOrchestra\\CmsBundle\\Audit\\Entity', 'is_bundle' => false],
                 ],
             ],
         ]);
@@ -75,6 +76,9 @@ final class CmsKernel extends Kernel
         foreach ([\ChamberOrchestra\CmsBundle\Repository\ContentEntryRepository::class, \ChamberOrchestra\CmsBundle\Repository\ContentTypeRepository::class] as $repository) {
             $container->services()->set($repository)->autowire()->tag('doctrine.repository_service')->public();
         }
+        // the statements of the connection are counted by the tests that measure SQL (StatementLog)
+        $container->services()->set('test.statement_log', StatementLog::class);
+        $container->services()->set('test.sql_middleware', \Doctrine\DBAL\Logging\Middleware::class)->args([new \Symfony\Component\DependencyInjection\Reference('test.statement_log')])->tag('doctrine.middleware');
         $container->services()->alias('test.form_factory', 'form.factory')->public();
         $container->services()
             ->alias('test.csrf_token_manager', 'security.csrf.token_manager')

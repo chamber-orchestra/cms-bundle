@@ -27,11 +27,15 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class InversedCollectionSubscriber implements EventSubscriberInterface
 {
-    /** @var array<string, array<string, object|null>> */
+    /**
+     * The key is the id of the object (as the hash was): unique among the live objects; a snapshot lives from the Create/Update/Delete event to PostSync of the same call.
+     *
+     * @var array<int, array<string, object|null>>
+     */
     private array $pendingInsertions = [];
-    /** @var array<string, array<string, object|null>> */
+    /** @var array<int, array<string, object|null>> */
     private array $pendingDeletions = [];
-    /** @var array<string, array<string, object|null>> */
+    /** @var array<int, array<string, object|null>> */
     private array $pendingUpdates = [];
 
     public function __construct(private readonly EntityManagerInterface $em)
@@ -51,7 +55,7 @@ class InversedCollectionSubscriber implements EventSubscriberInterface
 
     public function onCreate(CreateEvent $event): void
     {
-        $this->pendingInsertions[\spl_object_hash($event->getEntity())] = $this->snapshot(
+        $this->pendingInsertions[\spl_object_id($event->getEntity())] = $this->snapshot(
             $event->getClassMetadata(),
             null
         );
@@ -59,7 +63,7 @@ class InversedCollectionSubscriber implements EventSubscriberInterface
 
     public function onDelete(DeleteEvent $event): void
     {
-        $this->pendingDeletions[\spl_object_hash($event->getEntity())] = $this->snapshot(
+        $this->pendingDeletions[\spl_object_id($event->getEntity())] = $this->snapshot(
             $event->getClassMetadata(),
             $event->getEntity()
         );
@@ -67,7 +71,7 @@ class InversedCollectionSubscriber implements EventSubscriberInterface
 
     public function onUpdate(UpdateEvent $event): void
     {
-        $this->pendingUpdates[\spl_object_hash($event->getEntity())] = $this->snapshot(
+        $this->pendingUpdates[\spl_object_id($event->getEntity())] = $this->snapshot(
             $event->getClassMetadata(),
             $event->getEntity()
         );
@@ -99,7 +103,7 @@ class InversedCollectionSubscriber implements EventSubscriberInterface
 
     public function onPostSync(PostSyncEvent $event): void
     {
-        $hash = \spl_object_hash($event->getEntity());
+        $hash = \spl_object_id($event->getEntity());
         unset($this->pendingUpdates[$hash]);
         unset($this->pendingInsertions[$hash]);
         unset($this->pendingDeletions[$hash]);
@@ -207,7 +211,7 @@ class InversedCollectionSubscriber implements EventSubscriberInterface
      */
     private function buildChangeSet(ClassMetadata $meta, object $entity): array
     {
-        $hash = \spl_object_hash($entity);
+        $hash = \spl_object_id($entity);
 
         if (!isset($this->pendingInsertions[$hash])
             && !isset($this->pendingUpdates[$hash])

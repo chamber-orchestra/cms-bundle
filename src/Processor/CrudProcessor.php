@@ -40,6 +40,9 @@ class CrudProcessor implements CrudProcessorInterface
     use MetadataConfigurationTrait;
     use SortProcessorTrait;
 
+    /** How many rows of a bulk operation the unit of work holds at once. */
+    protected const int BULK_BATCH = 100;
+
     public function __construct(
         protected EntityManagerInterface $em,
         protected EventDispatcherInterface $dispatcher,
@@ -124,19 +127,15 @@ class CrudProcessor implements CrudProcessorInterface
      */
     public function bulkDelete(BulkOperationDto $dto, string $class): void
     {
-        /** @var EntityRepository $er */
-        $er = $this->em->getRepository($class);
         $meta = $this->em->getClassMetadata($class);
+        $ids = $this->bulkIds($dto, $class);
         $this->em->beginTransaction();
         try {
-            $ids = $dto->all ? $er->indexBy() : \explode(',', (string) $dto->entities);
-            $entities = $er->findBy(['id' => $ids]);
-            foreach ($entities as $entity) {
+            $this->eachBulkBatch($class, $ids, function (object $entity) use ($meta, $class): void {
                 $delete = new DeleteDto($class);
                 $delete->entity = $entity;
                 $this->deleteEntity($meta, $delete, $entity);
-            }
-            $this->em->flush();
+            });
             $this->em->commit();
         } catch (\Throwable $e) {
             $this->em->rollback();
@@ -145,7 +144,7 @@ class CrudProcessor implements CrudProcessorInterface
     }
 
     /**
-     * Gives every selected row the same values: the events of an update are dispatched for each, the rows are saved in one transaction.
+     * Gives every selected row the same values: the events of an update are dispatched for each, the rows are saved in one transaction (in batches, see {@see self::BULK_BATCH}).
      *
      * @param class-string         $class
      * @param array<string, mixed> $values field => value (properties of the entity, written as the form of an edit writes them)
@@ -154,29 +153,70 @@ class CrudProcessor implements CrudProcessorInterface
      */
     public function bulkUpdate(BulkUpdateDto $dto, string $class, array $values): int
     {
-        /** @var EntityRepository $er */
-        $er = $this->em->getRepository($class);
         $meta = $this->em->getClassMetadata($class);
+        $ids = $this->bulkIds($dto, $class);
+        $count = 0;
         $this->em->beginTransaction();
         try {
-            $ids = $dto->all ? $er->indexBy() : \explode(',', (string) $dto->entities);
-            $entities = $er->findBy(['id' => $ids]);
-            foreach ($entities as $entity) {
+            $this->eachBulkBatch($class, $ids, function (object $entity) use ($meta, $values, &$count): void {
                 $this->dispatcher->dispatch(new UpdateEvent($meta, $entity));
                 foreach ($values as $field => $value) {
                     $meta->getReflectionProperty($field)?->setValue($entity, $value);
                 }
                 $this->dispatcher->dispatch(new PostSyncEvent($meta, $entity));
                 $this->em->persist($entity);
-            }
-            $this->em->flush();
+                ++$count;
+            });
             $this->em->commit();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
         }
 
-        return \count($entities);
+        return $count;
+    }
+
+    /**
+     * The ids are read before the transaction opens: it is shorter by that read, and the rows themselves are read inside it, batch by batch.
+     *
+     * @param class-string $class
+     *
+     * @return list<mixed>
+     */
+    private function bulkIds(BulkOperationDto|BulkUpdateDto $dto, string $class): array
+    {
+        if ($dto->all) {
+            /** @var EntityRepository $er */
+            $er = $this->em->getRepository($class);
+
+            return \array_values($er->indexBy());
+        }
+
+        return \explode(',', (string) $dto->entities);
+    }
+
+    /**
+     * Loads the rows of the ids {@see self::BULK_BATCH} at a time, calls $apply for each, and flushes the batch inside the open transaction: one transaction, so all or nothing, but
+     * the unit of work holds one batch, not every row (the saved rows of the batch are detached, nothing else is touched). Events, lifecycle callbacks and the journal work as before.
+     *
+     * @param class-string           $class
+     * @param list<mixed>            $ids
+     * @param \Closure(object): void $apply
+     */
+    private function eachBulkBatch(string $class, array $ids, \Closure $apply): void
+    {
+        /** @var EntityRepository $er */
+        $er = $this->em->getRepository($class);
+        foreach (\array_chunk($ids, self::BULK_BATCH) as $batch) {
+            $entities = $er->findBy(['id' => $batch]);
+            foreach ($entities as $entity) {
+                $apply($entity);
+            }
+            $this->em->flush();
+            foreach ($entities as $entity) {
+                $this->em->detach($entity);
+            }
+        }
     }
 
     /**

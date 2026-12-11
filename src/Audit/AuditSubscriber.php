@@ -112,20 +112,23 @@ final class AuditSubscriber
         }
         $em = $args->getObjectManager();
         $ip = $this->ip();
+        $lines = [];
         foreach ($pending as $line) {
             $id = $line['id'] ?? $this->id($em, $line['entity']);
             if (null === $id) {
                 continue;
             }
-            try {
-                $this->writer->write($user->getUserIdentifier(), $line['action'], $em->getClassMetadata($line['entity']::class)->getName(), $id, $line['label'], $line['changes'], $ip);
-            } catch (\Throwable $e) {
-                if (!$this->silentFailures) {
-                    throw $e;
-                }
-                // the change itself is saved: a line of the journal that fails is logged, it does not turn a saved change into an error page
-                $this->logger?->error('The journal of the admin could not be written: '.$e->getMessage());
+            $lines[] = ['actor' => $user->getUserIdentifier(), 'action' => $line['action'], 'entityClass' => $em->getClassMetadata($line['entity']::class)->getName(), 'entityId' => $id, 'label' => $line['label'], 'changes' => $line['changes'], 'ip' => $ip];
+        }
+
+        try {
+            $this->writer->writeMany($lines);
+        } catch (\Throwable $e) {
+            if (!$this->silentFailures) {
+                throw $e;
             }
+            // the change itself is saved: lines of the journal that fail are logged, they do not turn a saved change into an error page
+            $this->logger?->error('The journal of the admin could not be written: '.$e->getMessage());
         }
     }
 

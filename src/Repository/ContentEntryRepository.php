@@ -15,6 +15,7 @@ use ChamberOrchestra\CmsBundle\Entity\ContentEntry;
 use ChamberOrchestra\CmsBundle\Util\RealClass;
 use ChamberOrchestra\DoctrineExtensionsBundle\Repository\ServiceEntityRepository;
 use ChamberOrchestra\PaginationBundle\PaginationAwareTrait;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -39,7 +40,7 @@ class ContentEntryRepository extends ServiceEntityRepository
         $ownerId = (string) $owner->getId();
 
         /** @var list<ContentEntry> $result */
-        $result = $this->createQueryBuilder('e')
+        $result = $this->withContentType()
             ->where('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
             ->setParameter('ownerClass', RealClass::of($owner))
@@ -63,7 +64,7 @@ class ContentEntryRepository extends ServiceEntityRepository
         // @phpstan-ignore-next-line
         $ownerId = (string) $owner->getId();
 
-        $entry = $this->createQueryBuilder('e')
+        $entry = $this->withContentType()
             ->where('e.id = :id')
             ->andWhere('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
@@ -84,8 +85,7 @@ class ContentEntryRepository extends ServiceEntityRepository
     public function findByTypeName(string $typeName, array $orderBy = ['sortOrder' => 'ASC']): array
     {
         /** @var list<ContentEntry> $result */
-        $result = $this->createQueryBuilder('e')
-            ->innerJoin('e.contentType', 'ct')
+        $result = $this->withContentType()
             ->andWhere('ct.name = :name')
             ->setParameter('name', $typeName)
             ->orderBy('e.'.(\array_key_first($orderBy) ?? 'sortOrder'), \reset($orderBy) ?: 'ASC')
@@ -106,8 +106,7 @@ class ContentEntryRepository extends ServiceEntityRepository
         $ownerId = (string) $owner->getId();
 
         /** @var list<ContentEntry> $result */
-        $result = $this->createQueryBuilder('e')
-            ->innerJoin('e.contentType', 'ct')
+        $result = $this->withContentType()
             ->where('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
             ->andWhere('ct.name = :name')
@@ -131,7 +130,7 @@ class ContentEntryRepository extends ServiceEntityRepository
     public function findByOwnerId(string $ownerId, array $orderBy = ['sortOrder' => 'ASC']): array
     {
         /** @var list<ContentEntry> $result */
-        $result = $this->createQueryBuilder('e')
+        $result = $this->withContentType()
             ->where('e.ownerId = :ownerId')
             ->setParameter('ownerId', $ownerId)
             ->orderBy('e.'.(\array_key_first($orderBy) ?? 'sortOrder'), \reset($orderBy) ?: 'ASC')
@@ -149,7 +148,7 @@ class ContentEntryRepository extends ServiceEntityRepository
     public function findByOwnerClassAndId(string $ownerClass, string $ownerId, array $orderBy = ['sortOrder' => 'ASC']): array
     {
         /** @var list<ContentEntry> $result */
-        $result = $this->createQueryBuilder('e')
+        $result = $this->withContentType()
             ->where('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
             ->setParameter('ownerClass', $ownerClass)
@@ -173,8 +172,7 @@ class ContentEntryRepository extends ServiceEntityRepository
         array $orderBy = ['sortOrder' => 'ASC'],
     ): array {
         /** @var list<ContentEntry> $result */
-        $result = $this->createQueryBuilder('e')
-            ->innerJoin('e.contentType', 'ct')
+        $result = $this->withContentType()
             ->where('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
             ->andWhere('ct.name = :name')
@@ -186,5 +184,15 @@ class ContentEntryRepository extends ServiceEntityRepository
             ->getResult();
 
         return $result;
+    }
+
+    /**
+     * Every use of an entry (rendering, the form) reads its content type: it is fetched with the entries, not one query for each type. The alias of the type is `ct`.
+     */
+    private function withContentType(): QueryBuilder
+    {
+        return $this->createQueryBuilder('e')
+            ->innerJoin('e.contentType', 'ct')
+            ->addSelect('ct');
     }
 }
