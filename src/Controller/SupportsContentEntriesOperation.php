@@ -121,13 +121,7 @@ trait SupportsContentEntriesOperation // @phpstan-ignore trait.unused
         $routePrefix = $options['route_prefix'];
         $parentId = $parent->getId();
 
-        $entry = \is_object($entryId)
-            ? $entryId
-            : $this->em->getRepository(ContentEntry::class)->find($entryId);
-
-        if (null === $entry) {
-            throw $this->createNotFoundException(\sprintf('ContentEntry "%s" not found.', $entryId));
-        }
+        $entry = $this->resolveOwnedEntry($parent, $entryId);
 
         /** @var ContentTypeRepository $typeRepo */
         $typeRepo = $this->em->getRepository(ContentType::class);
@@ -174,15 +168,7 @@ trait SupportsContentEntriesOperation // @phpstan-ignore trait.unused
     public function entriesMove(object|string|int $id, object|string|int $entryId, string $direction): Response|ViewInterface
     {
         $this->denyUnlessCsrfValid(self::CSRF_ENTRIES_MOVE);
-        $this->resolveEntryParent($id);
-
-        $entry = \is_object($entryId)
-            ? $entryId
-            : $this->em->getRepository(ContentEntry::class)->find($entryId);
-
-        if (null === $entry) {
-            throw $this->createNotFoundException(\sprintf('ContentEntry "%s" not found.', $entryId));
-        }
+        $entry = $this->resolveOwnedEntry($this->resolveEntryParent($id), $entryId);
 
         return $this->doMove($entry, $direction, self::CSRF_ENTRIES_MOVE);
     }
@@ -197,6 +183,7 @@ trait SupportsContentEntriesOperation // @phpstan-ignore trait.unused
 
         $form = $this->createForm(DeleteType::class, new DeleteDto(ContentEntry::class), [
             'class' => ContentEntry::class,
+            'owner' => $parent,
         ]);
 
         return $this->handleFormCall($form, function (DeleteDto $dto) use ($routePrefix, $parentId): Response|ViewInterface {
@@ -207,6 +194,23 @@ trait SupportsContentEntriesOperation // @phpstan-ignore trait.unused
                 $this->getBackPath($routePrefix.'_entries_index', ['id' => $parentId])
             );
         });
+    }
+
+    /**
+     * An entry is reached only through its owner: the entry of owner B is not found (404) at the URL of owner A, nor the entry of another owner class with the same id.
+     * The application's own authorization (a voter on the parent) stays where it is: the parent is resolved by the route first.
+     */
+    private function resolveOwnedEntry(object $parent, object|string|int $entryId): ContentEntry
+    {
+        if (\is_object($entryId)) {
+            $entry = $entryId instanceof ContentEntry && $entryId->isOwnedBy($parent) ? $entryId : null;
+        } else {
+            /** @var ContentEntryRepository $repository */
+            $repository = $this->em->getRepository(ContentEntry::class);
+            $entry = $repository->findOneOfOwner($parent, (string) $entryId);
+        }
+
+        return $entry ?? throw $this->createNotFoundException(\sprintf('ContentEntry "%s" not found.', \is_object($entryId) ? $entryId::class : $entryId));
     }
 
     private function resolveEntryParent(object|string|int $id): object

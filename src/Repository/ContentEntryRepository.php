@@ -12,9 +12,12 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\Repository;
 
 use ChamberOrchestra\CmsBundle\Entity\ContentEntry;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use ChamberOrchestra\DoctrineExtensionsBundle\Repository\ServiceEntityRepository;
 use ChamberOrchestra\PaginationBundle\PaginationAwareTrait;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Bridge\Doctrine\Types\UuidType;
+use Symfony\Component\Uid\Uuid;
 
 class ContentEntryRepository extends ServiceEntityRepository
 {
@@ -39,13 +42,38 @@ class ContentEntryRepository extends ServiceEntityRepository
         $result = $this->createQueryBuilder('e')
             ->where('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
-            ->setParameter('ownerClass', $owner::class)
+            ->setParameter('ownerClass', RealClass::of($owner))
             ->setParameter('ownerId', $ownerId)
             ->orderBy('e.'.(\array_key_first($orderBy) ?? 'sortOrder'), \reset($orderBy) ?: 'ASC')
             ->getQuery()
             ->getResult();
 
         return $result;
+    }
+
+    /**
+     * The entry of this owner by its id: an entry of another owner (another id or another owner class with the same id) is not found.
+     */
+    public function findOneOfOwner(object $owner, string $entryId): ?ContentEntry
+    {
+        if (!Uuid::isValid($entryId)) {
+            return null;
+        }
+
+        // @phpstan-ignore-next-line
+        $ownerId = (string) $owner->getId();
+
+        $entry = $this->createQueryBuilder('e')
+            ->where('e.id = :id')
+            ->andWhere('e.ownerClass = :ownerClass')
+            ->andWhere('e.ownerId = :ownerId')
+            ->setParameter('id', Uuid::fromString($entryId), UuidType::NAME)
+            ->setParameter('ownerClass', RealClass::of($owner))
+            ->setParameter('ownerId', $ownerId)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $entry instanceof ContentEntry ? $entry : null;
     }
 
     /**
@@ -83,9 +111,29 @@ class ContentEntryRepository extends ServiceEntityRepository
             ->where('e.ownerClass = :ownerClass')
             ->andWhere('e.ownerId = :ownerId')
             ->andWhere('ct.name = :name')
-            ->setParameter('ownerClass', $owner::class)
+            ->setParameter('ownerClass', RealClass::of($owner))
             ->setParameter('ownerId', $ownerId)
             ->setParameter('name', $typeName)
+            ->orderBy('e.'.(\array_key_first($orderBy) ?? 'sortOrder'), \reset($orderBy) ?: 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $result;
+    }
+
+    /**
+     * @deprecated the owner id alone mixes the owners of different classes with the same id: use findByOwnerClassAndId()
+     *
+     * @param array<string, string> $orderBy
+     *
+     * @return list<ContentEntry>
+     */
+    public function findByOwnerId(string $ownerId, array $orderBy = ['sortOrder' => 'ASC']): array
+    {
+        /** @var list<ContentEntry> $result */
+        $result = $this->createQueryBuilder('e')
+            ->where('e.ownerId = :ownerId')
+            ->setParameter('ownerId', $ownerId)
             ->orderBy('e.'.(\array_key_first($orderBy) ?? 'sortOrder'), \reset($orderBy) ?: 'ASC')
             ->getQuery()
             ->getResult();
@@ -98,11 +146,13 @@ class ContentEntryRepository extends ServiceEntityRepository
      *
      * @return list<ContentEntry>
      */
-    public function findByOwnerId(string $ownerId, array $orderBy = ['sortOrder' => 'ASC']): array
+    public function findByOwnerClassAndId(string $ownerClass, string $ownerId, array $orderBy = ['sortOrder' => 'ASC']): array
     {
         /** @var list<ContentEntry> $result */
         $result = $this->createQueryBuilder('e')
-            ->where('e.ownerId = :ownerId')
+            ->where('e.ownerClass = :ownerClass')
+            ->andWhere('e.ownerId = :ownerId')
+            ->setParameter('ownerClass', $ownerClass)
             ->setParameter('ownerId', $ownerId)
             ->orderBy('e.'.(\array_key_first($orderBy) ?? 'sortOrder'), \reset($orderBy) ?: 'ASC')
             ->getQuery()

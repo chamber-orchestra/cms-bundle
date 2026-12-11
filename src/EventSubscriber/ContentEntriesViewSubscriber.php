@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\EventSubscriber;
 
 use ChamberOrchestra\CmsBundle\Api\HasContentEntriesInterface;
+use ChamberOrchestra\CmsBundle\Api\HasContentEntriesOwnerClassInterface;
 use ChamberOrchestra\CmsBundle\Api\View\ContentEntryView;
 use ChamberOrchestra\CmsBundle\Repository\ContentEntryRepository;
 use ChamberOrchestra\DoctrineExtensionsBundle\Filter\SoftDeleteFilter;
@@ -41,7 +42,12 @@ class ContentEntriesViewSubscriber
             $this->em->getFilters()->enable(SoftDeleteFilter::class);
         }
 
-        $entries = $this->repository->findByOwnerId($result->getOwnerId());
+        if ($result instanceof HasContentEntriesOwnerClassInterface) {
+            $entries = $this->repository->findByOwnerClassAndId($result->getOwnerClass(), $result->getOwnerId());
+        } else {
+            @\trigger_error(\sprintf('The entries of "%s" are found by the owner id alone, which mixes entity classes with the same id: implement "%s".', $result::class, HasContentEntriesOwnerClassInterface::class), \E_USER_DEPRECATED);
+            $entries = $this->repository->findByOwnerId($result->getOwnerId());
+        }
 
         $result->setContent(new IterableView($entries, ContentEntryView::class));
     }

@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\Entity;
 
 use ChamberOrchestra\CmsBundle\Repository\ContentEntryRepository;
+use ChamberOrchestra\CmsBundle\Util\RealClass;
 use ChamberOrchestra\DoctrineClockBundle\Entity\TimestampTrait;
 use ChamberOrchestra\DoctrineExtensionsBundle\Contracts\Entity\SoftDeleteInterface;
 use ChamberOrchestra\DoctrineExtensionsBundle\Entity\GeneratedIdTrait;
@@ -78,6 +79,17 @@ class ContentEntry implements SoftDeleteInterface, SortInterface
     public function setOwnerClass(?string $ownerClass): void
     {
         $this->ownerClass = $ownerClass;
+    }
+
+    /**
+     * Whether the entry belongs to the owner: the class of the owner (not a Doctrine proxy) and its id, both. The same numeric id of two classes is not the same owner.
+     */
+    public function isOwnedBy(object $owner): bool
+    {
+        // @phpstan-ignore-next-line
+        $id = $owner->getId();
+
+        return null !== $this->ownerId && null !== $id && RealClass::of($owner) === $this->ownerClass && (string) $id === $this->ownerId;
     }
 
     public function getOwnerId(): ?string

@@ -38,6 +38,7 @@ final class CmsKernel extends Kernel
             new ChamberOrchestraDoctrineExtensionsBundle(),
             new ChamberOrchestraDoctrineClockBundle(),
             new ChamberOrchestraDoctrineSortBundle(),
+            new \ChamberOrchestra\PaginationBundle\ChamberOrchestraPaginationBundle(),
         ];
     }
 
@@ -55,6 +56,7 @@ final class CmsKernel extends Kernel
         $container->extension('doctrine', [
             'dbal' => null !== $dbUrl ? ['url' => $dbUrl] : ['driver' => 'pdo_pgsql', 'host' => '/var/run/postgresql', 'dbname' => 'cms_bundle_test', 'user' => \get_current_user(), 'server_version' => '17'],
             'orm' => [
+                'filters' => [\ChamberOrchestra\DoctrineExtensionsBundle\Filter\SoftDeleteFilter::class => ['class' => \ChamberOrchestra\DoctrineExtensionsBundle\Filter\SoftDeleteFilter::class, 'enabled' => false]],
                 'mappings' => [
                     'Tests' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/tests/Integrational/Entity', 'prefix' => 'Tests\\Integrational\\Entity', 'is_bundle' => false],
                     'Cms' => ['type' => 'attribute', 'dir' => '%kernel.project_dir%/src/Entity', 'prefix' => 'ChamberOrchestra\\CmsBundle\\Entity', 'is_bundle' => false],
@@ -65,6 +67,15 @@ final class CmsKernel extends Kernel
         $container->extension('chamber_orchestra_doctrine_extensions', []);
         $container->extension('chamber_orchestra_doctrine_clock', []);
         $container->extension('chamber_orchestra_doctrine_sort', []);
+        $container->extension('chamber_orchestra_pagination', []);
+        $container->services()
+            ->set(\ChamberOrchestra\FormBundle\Type\HiddenEntityType::class)->autowire()->tag('form.type');
+        $container->services()
+            ->set(\ChamberOrchestra\CmsBundle\Form\Type\DeleteType::class)->autowire()->tag('form.type');
+        foreach ([\ChamberOrchestra\CmsBundle\Repository\ContentEntryRepository::class, \ChamberOrchestra\CmsBundle\Repository\ContentTypeRepository::class] as $repository) {
+            $container->services()->set($repository)->autowire()->tag('doctrine.repository_service')->public();
+        }
+        $container->services()->alias('test.form_factory', 'form.factory')->public();
         $container->services()
             ->alias('test.csrf_token_manager', 'security.csrf.token_manager')
             ->public();
