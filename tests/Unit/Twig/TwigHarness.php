@@ -31,6 +31,9 @@ use Twig\TwigFunction;
  */
 final class TwigHarness
 {
+    /** @var array<string, true> the functions and filters that no extension provides and the stubs answered for (a removed Twig API must not hide behind them) */
+    public static array $stubbed = [];
+
     public static function create(): Environment
     {
         $views = \dirname(__DIR__, 3).'/src/Resources/views';
@@ -45,6 +48,7 @@ final class TwigHarness
         $twig->addExtension(new CmsExtension());
         $twig->addExtension(new CoreExtension());
         $twig->addExtension(new PhoneExtension());
+        $twig->addExtension(new \ChamberOrchestra\CmsBundle\Twig\FileInfoExtension());
         $twig->addExtension(new YamlExtension());
         $twig->addExtension(new FormExtension());
         $twig->addExtension(new TranslationExtension(new Translator('en')));
@@ -58,6 +62,7 @@ final class TwigHarness
                     new TwigFunction('path', static fn (string $route, array $params = []): string => '/'.$route.'?'.\http_build_query($params)),
                     new TwigFunction('url', static fn (string $route, array $params = []): string => 'http://x/'.$route),
                     new TwigFunction('asset', static fn (string $path): string => '/a/'.$path),
+                    new TwigFunction('logout_path', static fn (): string => '/logout'),
                     new TwigFunction('csrf_token', static fn (string $id): string => 'tok-'.$id),
                     new TwigFunction('render_menu', $stub, ['is_safe' => ['html']]),
                     new TwigFunction('render_pagination', $stub, ['is_safe' => ['html']]),
@@ -79,8 +84,16 @@ final class TwigHarness
         });
 
         // whatever else a page of the application provides (intl, vite, the file info...) is an empty stub
-        $twig->registerUndefinedFunctionCallback(static fn (string $name): TwigFunction => new TwigFunction($name, static fn (): string => '', ['is_safe' => ['html']]));
-        $twig->registerUndefinedFilterCallback(static fn (string $name): TwigFilter => new TwigFilter($name, static fn ($v = null): string => (string) $v));
+        $twig->registerUndefinedFunctionCallback(static function (string $name): TwigFunction {
+            self::$stubbed['function:'.$name] = true;
+
+            return new TwigFunction($name, static fn (): string => '', ['is_safe' => ['html']]);
+        });
+        $twig->registerUndefinedFilterCallback(static function (string $name): TwigFilter {
+            self::$stubbed['filter:'.$name] = true;
+
+            return new TwigFilter($name, static fn ($v = null): string => (string) $v);
+        });
 
         return $twig;
     }

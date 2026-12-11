@@ -168,7 +168,7 @@
 
 {% block form_errors -%}
     {%- set template -%}
-        {%- apply spaceless -%}
+        {%- apply cms_compact_html -%}
             <span class="mb-0 d-block">
                 <span class="form-error-message">__error__</span>
             </span>
@@ -249,7 +249,7 @@
 {%- endblock -%}
 
 {%- block collection_widget -%}
-    {%- apply spaceless -%}
+    {%- apply cms_compact_html -%}
         {%- set delete_prototype -%}
             {%- if form.vars.allow_delete -%}
                 <button type="button" class="btn btn-solid theme-danger btn-sm" {#

@@ -4,7 +4,7 @@
 {# @var accessor \ChamberOrchestra\MenuBundle\Accessor\AccessorInterface #}
 {%- import '@ChamberOrchestraCms/macro/html.html.twig' as html %}
 
-{%- apply spaceless -%}
+{%- apply cms_compact_html -%}
     <nav>
         <ul class="nav nav-aside flex-column" id="nav-aside">
             {%- for child in root %}

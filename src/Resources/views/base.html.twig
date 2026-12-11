@@ -1,5 +1,5 @@
 {%- trans_default_domain 'cms' -%}
-{%- apply spaceless -%}
+{%- apply cms_compact_html -%}
     <!doctype html>
     <html lang="{{ app.request.locale }}" class="h-100" data-copy-label="{{ 'common.copy'|trans }}">
     <head>
@@ -113,7 +113,7 @@
     {%- block toasts -%}
         <div class="toaster-container" data-controller="toaster">
             {%- set prototype -%}
-                {%- apply spaceless -%}
+                {%- apply cms_compact_html -%}
                     <div class="toast" role="status" data-bs-delay="5000">
                         <div class="toast-header position-relative">
                             <i class="fas fa-check-circle fa-fw me-2 fg-success"></i>
@@ -134,7 +134,7 @@
                 {%- endfor -%}
             </div>
             {%- set prototype -%}
-                {%- apply spaceless -%}
+                {%- apply cms_compact_html -%}
                     <div class="toast bg-danger fg-white" role="alert" data-bs-delay="5000">
                         <div class="toast-header position-relative">
                             <i class="fas fa-ban fa-fw me-2"></i>

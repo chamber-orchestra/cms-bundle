@@ -1,6 +1,6 @@
 {%- trans_default_domain "cms" -%}
 {#- The actions of a page opposite its title (create, export): buttons; the other items of the menu are the tabs under the title (menu/nav.html.twig). -#}
-{%- apply spaceless -%}
+{%- apply cms_compact_html -%}
     {%- for child in root -%}
         {%- set attr = child.option('attr')|default([]) -%}
         {%- if attr['data-head'] is defined -%}

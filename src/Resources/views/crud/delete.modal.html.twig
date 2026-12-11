@@ -7,7 +7,7 @@
     {%- form_theme form with ['@ChamberOrchestraCms/form/inline.html.twig'] only -%}
 
     {%- block body -%}
-        {%- apply spaceless -%}
+        {%- apply cms_compact_html -%}
             {{- form_start(form) -}}
             {{- form_rest(form) -}}
             <p>{{- 'common.text.delete'|trans|nl2br -}}</p>

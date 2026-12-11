@@ -7,7 +7,7 @@
 {% endblock %}
 
 {%- block chamber_orchestra_file_widget_inner -%}
-    {%- apply spaceless -%}
+    {%- apply cms_compact_html -%}
         {%- set type = type|default("file") -%}
         {%- set target = "#" ~ form.file.vars.id -%}
         <div class="input-group file-group">
@@ -56,7 +56,7 @@
 {%- endblock -%}
 
 {%- block chamber_orchestra_file_widget -%}
-    {%- apply spaceless -%}
+    {%- apply cms_compact_html -%}
         <fieldset {{ block('widget_container_attributes') }}>
             {{- block('chamber_orchestra_file_widget_inner') -}}
         </fieldset>
@@ -64,7 +64,7 @@
 {%- endblock -%}
 
 {%- block dev_image_widget -%}
-    {%- apply spaceless -%}
+    {%- apply cms_compact_html -%}
         {# display: flex; does not work on <fieldset> #}
         <fieldset {{ block('widget_container_attributes') }}>
             <div class="row image-group">

@@ -12,11 +12,23 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\Twig;
 
 use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 use Twig\TwigTest;
 
 class CoreExtension extends AbstractExtension
 {
+    /**
+     * @return list<TwigFilter>
+     */
+    public function getFilters(): array
+    {
+        return [
+            // the `spaceless` filter of Twig is deprecated since 3.12 and removed in Twig 4: this one does the same
+            new TwigFilter('cms_compact_html', $this->compactHtml(...), ['pre_escape' => 'html', 'is_safe' => ['html']]),
+        ];
+    }
+
     /**
      * @return list<TwigTest>
      */
@@ -35,6 +47,14 @@ class CoreExtension extends AbstractExtension
         return [
             new TwigFunction('call', $this->call(...)),
         ];
+    }
+
+    /**
+     * Removes the whitespace between HTML tags.
+     */
+    public function compactHtml(?string $content): string
+    {
+        return \trim(\preg_replace('/>\s+</', '><', $content ?? '') ?? '');
     }
 
     public function instanceof(mixed $value, string $type): bool

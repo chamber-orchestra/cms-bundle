@@ -51,7 +51,7 @@
 
 
 {%- macro value(object, attributes) -%}
-    {%- apply spaceless -%}
+    {%- apply cms_compact_html -%}
         {%- set attributes = attributes|split('.') -%}
         {%- set value = object -%}
         {%- for attribute in attributes -%}

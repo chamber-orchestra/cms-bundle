@@ -9,7 +9,7 @@
         {%- endif -%}
     {%- endfor -%}
 {%- endmacro -%}
-{%- apply spaceless -%}
+{%- apply cms_compact_html -%}
     {%- for child in root -%}
         {%- set attr = child.option('attr')|default([]) -%}
         {%- if attr['data-head'] is not defined -%}

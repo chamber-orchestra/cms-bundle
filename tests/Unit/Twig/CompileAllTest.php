@@ -17,7 +17,27 @@ final class CompileAllTest extends TestCase
 {
     public function testEveryTemplateCompiles(): void
     {
-        $twig = TwigHarness::create();
+        TwigHarness::$stubbed = [];
+        $deprecations = [];
+        \set_error_handler(static function (int $no, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, \E_USER_DEPRECATED | \E_DEPRECATED);
+        try {
+            $twig = TwigHarness::create();
+            $this->compileAll($twig);
+        } finally {
+            \restore_error_handler();
+        }
+
+        // the templates use only what Twig and the extensions provide, and nothing the current Twig deprecates (it is removed in Twig 4)
+        self::assertSame([], $deprecations);
+        self::assertSame([], \array_keys(TwigHarness::$stubbed));
+    }
+
+    private function compileAll(\Twig\Environment $twig): void
+    {
         $dir = \dirname(__DIR__, 3).'/src/Resources/views';
         $n = 0;
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS)) as $file) {
