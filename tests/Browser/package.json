@@ -2,7 +2,10 @@
     "private": true,
     "type": "module",
     "description": "Dev/test only: builds the real front end (src/Resources/assets/entry/cms.js) for the browser regression. See README.md.",
-    "scripts": {"build": "vite build"},
+    "scripts": {
+        "build": "vite build",
+        "test": "node regression.mjs"
+    },
     "dependencies": {
         "@fortawesome/fontawesome-free": "^7.3.1",
         "@hotwired/stimulus": "^3.2",
@@ -14,5 +17,9 @@
         "@tiptap/starter-kit": "^3.34.0",
         "bootstrap": "^6.0.0-alpha.1"
     },
-    "devDependencies": {"sass": "^1.108.2", "vite": "^8.0"}
+    "devDependencies": {
+        "sass": "^1.108.2",
+        "vite": "^8.0",
+        "puppeteer-core": "^24"
+    }
 }

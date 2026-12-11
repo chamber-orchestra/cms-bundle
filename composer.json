@@ -111,6 +111,10 @@
     "test": "vendor/bin/phpunit",
     "analyse": "vendor/bin/phpstan analyse --memory-limit=512M",
     "cs-check": "vendor/bin/php-cs-fixer fix --dry-run --diff",
+    "browser-test": [
+      "Composer\\Config::disableProcessTimeout",
+      "sh tests/Browser/run.sh"
+    ],
     "twig-check": "vendor/bin/twig-cs-fixer lint",
     "twig-fix": "vendor/bin/twig-cs-fixer fix"
   }

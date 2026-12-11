@@ -3,13 +3,10 @@
 Real browser check of the list forms (toggle, copy) against the real front end (`src/Resources/assets/entry/cms.js` -> `forms.js` -> `component/form`), the real list
 template and the real `AbstractCrudController` (CSRF, redirect back). Nothing here is part of the package; no global install is needed.
 
-```
-# 1. build the front end (node container, packages go to tests/Browser/node_modules)
-docker run --rm -v "$PWD":/b -w /b/tests/Browser node:24-alpine sh -c 'npm install --no-audit --no-fund && npx vite build'
-# 2. a throw-away database, then the server (php container, port 8099)
-docker run -d --name cms-browser -p 127.0.0.1:8099:8099 -v "$PWD":/b -w /b --network <net-with-postgres> \
-  -e 'CMS_BUNDLE_TEST_DB_URL=postgresql://user:pass@db:5432/<db>?serverVersion=18&charset=utf8' <php-8.5-image> php -S 0.0.0.0:8099 tests/Browser/server.php
-```
+**Pre-release step** (not part of `composer test`: it needs docker, a network with PostgreSQL and a PHP 8.5 image): `composer browser-test`, or `sh tests/Browser/run.sh`.
+It builds the front end (node container), starts the PHP server on a throw-away database (dropped at the end), runs chromium (puppeteer-core in the node container, no global install)
+through the checks below, in both modes (with and without JavaScript), and exits non-zero when one fails. Settings (environment): `CMS_BROWSER_NET`, `CMS_BROWSER_PHP_IMAGE`,
+`CMS_BROWSER_DB_HOST`, `CMS_BROWSER_DB_USER`, `CMS_BROWSER_DB_PASS`, `CMS_BROWSER_DB`. The opt-out rule for every template form is also checked without a browser by `tests/Unit/Twig/FormsOptOutTest.php`.
 
 Endpoints: `GET /reset` (schema + one row), `GET /articles` (the list), `GET /state` (JSON: rows and one `hits` line per POST that reached toggle/copy), `POST /articles/{id}/toggle|copy`.
 The page keeps `window.__errs` (errors, unhandled rejections, `console.error`).
