@@ -4,6 +4,10 @@ Upgrade notes for the application. No database migration of the bundle itself; t
 After the upgrade: clear the Symfony cache (the templates changed) and rebuild the front-end assets (`sort_controller.js` and `wysiwyg_controller.js` changed).
 
 ## Breaking
+- **Twig 4 ready.** The `spaceless` filter is replaced by `cms_compact_html` in the templates of the bundle (Twig deprecated it in 3.12 and removed it in Twig 4; the whole page
+  was escaped as text without it). Your own templates that override one of ours and use `{% apply spaceless %}` keep working on Twig 3 and need the change on Twig 4.
+  `macro/html.html.twig`: `attributes(attr, translation_domain = null, attr_translation_parameters = {})` (it failed with "Variable translation_domain does not exist" for a
+  `title` or `placeholder` attribute in the debug mode). New requirements: `twig/intl-extra`, `twig/extra-bundle`, `symfony/asset` (the templates already used them).
 - **Lists show data as text.** A cell value of an entity is escaped (it was printed with `|raw`: stored XSS). What the template builds (badges, links, icons, the phone
   format) stays HTML. A `transform` callable that returns HTML must return a `Twig\Markup` (`new Markup($html, 'UTF-8')`); a plain string is shown as text.
   Flash messages, form error messages and breadcrumb names are escaped too. The `wysiwyg` HTML of content entries is cleaned by an allowlist (`Sanitizer\RichTextSanitizer`,

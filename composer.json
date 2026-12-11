@@ -68,9 +68,9 @@
     "symfony/uid": "8.2.*",
     "symfony/validator": "8.2.*",
     "symfony/yaml": "8.2.*",
-    "twig/extra-bundle": "^3.28",
-    "twig/html-extra": "^3.28",
-    "twig/intl-extra": "^3.28"
+    "twig/extra-bundle": "^3.28 || ^4.0",
+    "twig/html-extra": "^3.28 || ^4.0",
+    "twig/intl-extra": "^3.28 || ^4.0"
   },
   "require-dev": {
     "chamber-orchestra/doctrine-slug-bundle": "8.2.*",

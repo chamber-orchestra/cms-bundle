@@ -549,6 +549,14 @@ Include assets in the admin base template using the `vite()` Twig helper:
 
 The bundle registers Twig extensions under the `@ChamberOrchestraCms` namespace. Admin views extend `@ChamberOrchestraCms/base.html.twig` and use the Bootstrap 5 form theme at `@ChamberOrchestraCms/form/layout.html.twig`.
 
+The templates need: `twig/intl-extra` (`format_datetime`, `format_date`, `format_number`, `format_currency`) registered by `twig/extra-bundle`, `symfony/asset` (`asset()`),
+the routing, translation and form extensions of `symfony/twig-bridge`, and the extensions of the menu, image and pagination bundles. They run in the debug mode of Symfony
+(`strict_variables`): every variable a template reads is passed by the controller.
+
+**Twig 3 and Twig 4.** The templates use no filter, tag or macro call that Twig 3 deprecates and Twig 4 removes. The `spaceless` filter (deprecated since Twig 3.12, removed
+in Twig 4) is replaced by `cms_compact_html` of this bundle (same result: whitespace between tags is removed); if you override a template of the bundle that still uses
+`{% apply spaceless %}`, change it to `{% apply cms_compact_html %}`. The suite is run against Twig 3 (stable, the default) and Twig 4.0.0-beta1: in a scratch copy of the repository run `composer require --dev twig/twig:^4.0@beta twig/intl-extra:^4.0@beta twig/extra-bundle:^4.0@beta twig/html-extra:^4.0@beta` (the explicit root stability flag; the lock and the stability of the repository are not changed) and `vendor/bin/phpunit`.
+
 ## CSV export
 
 A text cell that would be run as a formula by a spreadsheet (starts with `=`, `+`, `-`, `@`, tab, CR or LF) is written with a `'` in front (`Generator\CsvCell`); numbers and Unicode are left as they are.
