@@ -130,7 +130,7 @@
             {%- endset -%}
             <div id="toaster-success" aria-live="polite" aria-atomic="true" data-prototype="{{ prototype|e }}">
                 {%- for flash in app.flashes('success') -%}
-                    {{- prototype|replace({'__body__': flash|trans})|raw -}}
+                    {{- prototype|replace({'__body__': flash|trans|e})|raw -}}
                 {%- endfor -%}
             </div>
             {%- set prototype -%}
@@ -150,7 +150,7 @@
             {%- endset -%}
             <div id="toaster-error" aria-live="assertive" aria-atomic="true" data-prototype="{{ prototype|e }}">
                 {%- for flash in app.flashes('danger') -%}
-                    {{- prototype|replace({'__body__': flash|trans})|raw -}}
+                    {{- prototype|replace({'__body__': flash|trans|e})|raw -}}
                 {%- endfor -%}
             </div>
         </div>

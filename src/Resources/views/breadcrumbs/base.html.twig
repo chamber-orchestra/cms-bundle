@@ -6,7 +6,7 @@
                 <li class="breadcrumb-item active" aria-current="page" {#
                 #}itemprop="itemListElement" itemscope {#
                     #}itemtype="http://schema.org/Thing">
-                    {{- crumb.name|raw -}}
+                    {{- crumb.name -}}
                     <meta itemprop="position" content="{{- loop.index -}}"/>
                 </li>
             {%- else %}
@@ -14,7 +14,7 @@
                 #}itemprop="itemListElement" itemscope {#
                     #}itemtype="http://schema.org/ListItem">
                     <a href="{{- url(crumb.route, crumb.routeParams) -}}">
-                        {{- crumb.name|raw -}}
+                        {{- crumb.name -}}
                     </a>
                     <meta itemprop="position" content="{{- loop.index -}}"/>
                 </li>

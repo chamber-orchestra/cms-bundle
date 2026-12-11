@@ -83,7 +83,7 @@
                                         {%- if val is instanceof('string') -%}
                                             <div class="content-preview border-start border-3 ps-3 mb-2"
                                                  style="max-height: 120px; overflow: hidden; font-size: .875rem;">
-                                                {{- val|raw -}}
+                                                {{- val|cms_rich_text -}}
                                             </div>
                                         {%- endif -%}
                                     {%- elseif type == 'textarea' -%}

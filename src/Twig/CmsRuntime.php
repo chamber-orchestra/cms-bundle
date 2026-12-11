@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace ChamberOrchestra\CmsBundle\Twig;
 
 use ChamberOrchestra\CmsBundle\PropertyAccessor\ReflectionPropertyAccessor;
+use ChamberOrchestra\CmsBundle\Sanitizer\RichTextSanitizer;
 use Doctrine\Persistence\Proxy;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
@@ -22,6 +23,7 @@ use Twig\Extension\RuntimeExtensionInterface;
 class CmsRuntime implements RuntimeExtensionInterface
 {
     private ?PropertyAccessorInterface $accessor = null;
+    private ?RichTextSanitizer $sanitizer = null;
     private static bool $configured = false;
     private static string $cacheNamespace = 'cms_runtime';
     private static int $cacheLifetime = 0;
@@ -30,6 +32,11 @@ class CmsRuntime implements RuntimeExtensionInterface
     /** @phpstan-ignore constructor.unusedParameter */
     public function __construct(?CacheItemPoolInterface $cacheItemPool = null)
     {
+    }
+
+    public function richText(?string $html): string
+    {
+        return null === $html || '' === $html ? '' : ($this->sanitizer ??= new RichTextSanitizer())->sanitize($html);
     }
 
     public function read(object $object, string $attribute): mixed

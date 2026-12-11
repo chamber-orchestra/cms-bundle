@@ -44,7 +44,7 @@
                                             {%- set sv = item[sf.name] is defined ? item[sf.name] : null -%}
                                             {%- if sv is not null and sv is not same as('') -%}
                                                 {%- if sf.type == 'wysiwyg' -%}
-                                                    <div class="card-text">{{- sv|raw -}}</div>
+                                                    <div class="card-text">{{- sv|cms_rich_text -}}</div>
                                                 {%- elseif sf.type == 'file' -%}
                                                     <a href="{{ sv }}" class="btn btn-outline theme-secondary btn-sm mt-2">{{ sv|split('/')|last }}</a>
                                                 {%- elseif titleField is not null and sf.name == titleField.name -%}
@@ -86,7 +86,7 @@
                                             {%- set sv = item[sf.name] is defined ? item[sf.name] : null -%}
                                             {%- if sv is not null and sv is not same as('') -%}
                                                 {%- if sf.type == 'wysiwyg' -%}
-                                                    {{- sv|raw -}}
+                                                    {{- sv|cms_rich_text -}}
                                                 {%- elseif sf.type == 'file' -%}
                                                     <a href="{{ sv }}" class="btn btn-outline theme-secondary btn-sm">{{ sv|split('/')|last }}</a>
                                                 {%- else -%}
@@ -120,7 +120,7 @@
             {%- endif -%}
 
         {%- elseif type == 'wysiwyg' -%}
-            {%- if val is instanceof('string') -%}{{- val|raw -}}{%- endif -%}
+            {%- if val is instanceof('string') -%}{{- val|cms_rich_text -}}{%- endif -%}
 
         {%- else -%}
             {%- if val is instanceof('string') -%}<p class="medium-text">{{- val -}}</p>{%- endif -%}

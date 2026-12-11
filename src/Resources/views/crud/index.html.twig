@@ -25,7 +25,7 @@
                 {%- set active = sort == field -%}
                 <a href="{{ path(route, app.request.query.all|merge(params)|merge({sort: field, order: active ? (order == ASC ? DESC : ASC) : ASC})) }}" {#
                 #} class="{{ not active ? 'fg-body' }}">
-                    {{- val|raw -}}
+                    {{- val -}}
                     {#- the sort icon: the arrow of the direction on the column that is sorted, two dim arrows on the others (icons of the free set of Font Awesome) -#}
                     {%- if active -%}
                         <i class="ms-1 fas fa-fw {{ order == ASC ? 'fa-sort-up' : 'fa-sort-down' }} sort-icon sort-icon-on" aria-label="{{ order == ASC ? 'crud.index.sorted_asc'|trans : 'crud.index.sorted_desc'|trans }}"></i>
@@ -34,7 +34,7 @@
                     {%- endif -%}
                 </a>
             {%- else -%}
-                {{- val|raw -}}
+                {{- val -}}
             {%- endif -%}
             {#- quick search of the column: the magnifier opens a field under the heading; Enter searches -#}
             {%- if searchable is defined and field in searchable -%}
@@ -90,7 +90,7 @@
             {%- endif -%}
             {%- if options is instanceof('array') -%}
                 {%- set value -%}
-                    <a href="{{ path(options.route, options.route_params) }}">{{- value|raw -}}</a>
+                    <a href="{{ path(options.route, options.route_params) }}">{{- value -}}</a>
                 {%- endset -%}
             {%- endif -%}
         {%- elseif format == 'badge' -%}
@@ -100,10 +100,11 @@
                 {%- set class_attr = call(options, origin_value, entity) -%}
             {%- endif -%}
             {%- set value -%}
-                <span class="badge theme-{{ class_attr }}">{{- value|raw -}}</span>
+                <span class="badge theme-{{ class_attr }}">{{- value -}}</span>
             {%- endset -%}
         {%- elseif format == 'phone' -%}
-            {%- set value = value|phone -%}
+            {#- the filter builds its markup from digits only: a trusted capture -#}
+            {%- set value -%}{{- value|phone -}}{%- endset -%}
             {%- set col_attr = col_attr|merge({class: col_attr.class ~ ' text-nowrap small text-center'}) -%}
         {%- elseif format == 'trans' -%}
             {%- if options is instanceof('callable') -%}
@@ -154,6 +155,7 @@
         {%- endif -%}
     {%- endfor -%}
 
+    {#- The value is data: it is escaped on output. Only what the template builds below (icons, links, badges: captures) and what the application marks as `Twig\Markup` is HTML. -#}
     {%- if value is instanceof('string') -%}
         {%- set html_value = value -%}
     {%- elseif value is instanceof('\\Symfony\\Component\\HttpFoundation\\File\\File') -%}
@@ -202,10 +204,10 @@
     {%- endif -%}
     {%- set col_attr = col_attr|merge({class: not app.request.cookies.get(class|replace({'\\': '_'}) ~ '_' ~ field, 1) ? col_attr.class ~ ' d-none' : col_attr.class}) -%}
     {#- the first column leads to the page of the row (see `primary` of the controller): the page of the entity or its edit form -#}
-    {%- if first_column|default(false) and primary is defined and primary is not null and html_value is not null and '<a ' not in html_value -%}
-        <td {{ html.attributes(col_attr) }}><a class="cms-row-link" href="{{ path(primary.route, primary.route_params|merge({id: entity.id})) }}">{{- html_value|raw -}}</a></td>
+    {%- if first_column|default(false) and primary is defined and primary is not null and html_value is not null and not (html_value is instanceof('\\Twig\\Markup') and '<a ' in (html_value ~ '')) -%}
+        <td {{ html.attributes(col_attr) }}><a class="cms-row-link" href="{{ path(primary.route, primary.route_params|merge({id: entity.id})) }}">{{- html_value -}}</a></td>
     {%- else -%}
-        <td {{ html.attributes(col_attr) }}>{{- html_value|raw -}}</td>
+        <td {{ html.attributes(col_attr) }}>{{- html_value -}}</td>
     {%- endif -%}
 {%- endblock -%}
 

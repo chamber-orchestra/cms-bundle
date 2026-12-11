@@ -177,14 +177,14 @@
     {%- if form is not rootform -%}
         <span class="invalid-tooltip" id="{{ form.vars.id }}_error">
             {%- for error in errors -%}
-                {{- template|replace({'__error__': error.message})|raw -}}
+                {{- template|replace({'__error__': error.message|e})|raw -}}
             {%- endfor -%}
         </span>
     {%- else -%}
         {%- if errors|length > 0 -%}
             <div class="alert theme-danger d-block">
                 {%- for error in errors -%}
-                    {{- template|replace({'__error__': error.message})|raw -}}
+                    {{- template|replace({'__error__': error.message|e})|raw -}}
                 {%- endfor -%}
             </div>
         {%- endif -%}
