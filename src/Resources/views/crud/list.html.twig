@@ -269,7 +269,7 @@
     {{- parent() -}}
     {%- if bulk_operation_form is defined and bulk_operation_form is not null -%}
         {%- form_theme bulk_operation_form with ['form_div_layout.html.twig'] only -%}
-        {{- form_start(bulk_operation_form, {attr: {id: 'bulk-operation-form', 'data-manual': 'true'}}) -}}
+        {{- form_start(bulk_operation_form, {attr: {id: 'bulk-operation-form', 'data-type': 'manual'}}) -}}
         {%- for e in bulk_operation_form -%}
             {{- form_widget(e) -}}
         {%- endfor -%}

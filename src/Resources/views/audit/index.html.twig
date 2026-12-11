@@ -6,7 +6,7 @@
 
 {% block content_body_inner %}
     <p class="text-muted">{{ 'audit.note'|trans }}</p>
-    <form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search">
+    <form method="get" class="d-flex flex-wrap gap-2 mb-3" role="search" data-type="manual">
         <select name="actor" class="form-select w-auto" aria-label="{{ 'audit.actor'|trans }}">
             <option value="">{{ 'audit.all_actors'|trans }}</option>
             {% for a in actors %}<option value="{{ a }}"{{ a == filter.actor ? ' selected' : '' }}>{{ a }}</option>{% endfor %}
@@ -50,7 +50,7 @@
                         {% endif %}
                         <td class="text-end">
                             {% if r.deleted %}
-                                <form method="post" action="{{ path('audit_restore', {id: r.id}) }}">
+                                <form method="post" action="{{ path('audit_restore', {id: r.id}) }}" data-type="manual">
                                     <input type="hidden" name="_token" value="{{ csrf_token('audit_restore') }}">
                                     <button type="submit" class="btn btn-sm btn-outline theme-primary">{{ 'audit.restore'|trans }}</button>
                                 </form>

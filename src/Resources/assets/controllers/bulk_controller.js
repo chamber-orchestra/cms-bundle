@@ -246,7 +246,7 @@ export default class extends Controller {
     }
 
     send(link) {
-        this.form.dataset.manual = 'true';
+        this.form.dataset.type = 'manual';
         this.form.action = link.href;
         const method = (link.dataset.method ?? 'POST').toUpperCase();
         this.form.method = ['GET', 'POST'].includes(method) ? method : 'POST';

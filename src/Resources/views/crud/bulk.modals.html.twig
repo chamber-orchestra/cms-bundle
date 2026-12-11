@@ -24,7 +24,7 @@
         {%- block title -%}{{- 'crud.bulk.update_title'|trans -}}{%- endblock -%}
         {%- form_theme bulk_update_form with ['@ChamberOrchestraCms/form/inline.html.twig'] only -%}
         {%- block body -%}
-            {{- form_start(bulk_update_form, {action: path(bulk_update.route, bulk_update.route_params), attr: {id: 'bulk-update-form', 'data-manual': 'true'}}) -}}
+            {{- form_start(bulk_update_form, {action: path(bulk_update.route, bulk_update.route_params), attr: {id: 'bulk-update-form', 'data-type': 'manual'}}) -}}
             <p class="mb-3" data-bulk-text data-text="{{ 'crud.bulk.update_text'|trans({'{count}': '{count}'}) }}" data-text-all="{{ 'crud.bulk.update_all_text'|trans }}"></p>
             {{- form_widget(bulk_update_form.entities) -}}
             {{- form_widget(bulk_update_form.all) -}}
