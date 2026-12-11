@@ -25,7 +25,7 @@ use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 /**
  * The kernel of the tests of the controllers: the entities of the bundle and the sort, clock and soft delete extensions they use, sessions and CSRF protection.
  */
-final class CmsKernel extends Kernel
+class CmsKernel extends Kernel
 {
     use MicroKernelTrait;
 
