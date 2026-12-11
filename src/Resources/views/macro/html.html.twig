@@ -1,4 +1,4 @@
-{% macro attributes(attr) -%}
+{% macro attributes(attr, translation_domain = null, attr_translation_parameters = {}) -%}
     {%- for attrname, attrvalue in attr -%}
         {{- " " -}}
         {%- if attrname in ['placeholder', 'title'] -%}

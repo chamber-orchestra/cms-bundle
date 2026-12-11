@@ -51,6 +51,7 @@
     "chamber-orchestra/pagination-bundle": "8.2.*",
     "doctrine/collections": "^2.6 || ^3.1",
     "doctrine/orm": "^3.6",
+    "symfony/asset": "8.2.*",
     "symfony/event-dispatcher": "8.2.*",
     "symfony/form": "8.2.*",
     "symfony/framework-bundle": "8.2.*",
@@ -67,7 +68,9 @@
     "symfony/uid": "8.2.*",
     "symfony/validator": "8.2.*",
     "symfony/yaml": "8.2.*",
-    "twig/html-extra": "^3.28"
+    "twig/extra-bundle": "^3.28",
+    "twig/html-extra": "^3.28",
+    "twig/intl-extra": "^3.28"
   },
   "require-dev": {
     "chamber-orchestra/doctrine-slug-bundle": "8.2.*",

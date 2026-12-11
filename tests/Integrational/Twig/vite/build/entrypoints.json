@@ -1,0 +1,1 @@
+{"base":"/build/","entryPoints":{"cms":{"js":["/build/cms.js"],"css":["/build/cms.css"],"legacy":false,"preload":[]}},"legacy":false,"metadatas":{},"version":["7.0.0","8.0.0"],"viteServer":null}
