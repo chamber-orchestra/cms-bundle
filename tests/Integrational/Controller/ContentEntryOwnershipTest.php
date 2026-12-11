@@ -17,6 +17,8 @@ use ChamberOrchestra\CmsBundle\Form\Dto\DeleteDto;
 use ChamberOrchestra\CmsBundle\Form\Type\DeleteType;
 use ChamberOrchestra\CmsBundle\Repository\ContentEntryRepository;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Tests\Integrational\Entity\TestArticle;
 use Tests\Integrational\Entity\TestOtherOwner;
@@ -101,6 +103,39 @@ final class ContentEntryOwnershipTest extends CrudControllerTestCase
 
         $this->expectException(NotFoundHttpException::class);
         $c->entriesMove($a, (string) $this->entryB->getId(), 'up');
+    }
+
+    /**
+     * @return iterable<string, array{0: ?string, 1: class-string<\Throwable>}>
+     */
+    public static function badMoveTokens(): iterable
+    {
+        yield 'missing token' => [null, AccessDeniedHttpException::class];
+        yield 'token of another id' => ['cms_move', AccessDeniedHttpException::class];
+        yield 'array token' => ['array', BadRequestException::class];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('badMoveTokens')]
+    public function testMoveWithABadTokenIsRejectedBeforeAnyChange(?string $kind, string $exception): void
+    {
+        $c = $this->controller2();
+        $request = $this->pushRequest();
+        if ('array' === $kind) {
+            $request->request->set('_token', ['x']);
+        } elseif (null !== $kind) {
+            $request->request->set('_token', $this->token($kind));
+        }
+        $a = $this->em->find(TestArticle::class, $this->a->getId());
+        $table = $this->em->getClassMetadata(ContentEntry::class)->getTableName();
+        $before = $this->em->getConnection()->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', $table));
+
+        try {
+            $c->entriesMove($a, (string) $this->entryA->getId(), 'up');
+            self::fail('a move with a bad token must be rejected');
+        } catch (\Throwable $e) {
+            self::assertInstanceOf($exception, $e);
+        }
+        self::assertSame($before, $this->em->getConnection()->fetchAllAssociative(\sprintf('SELECT * FROM %s ORDER BY id', $table)));
     }
 
     public function testUpdateOfAnEntryOfAnotherOwnerClassIsNotFound(): void
