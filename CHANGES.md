@@ -11,7 +11,7 @@ After the upgrade: clear the Symfony cache (the templates changed) and rebuild t
 - **CSRF for toggle, copy, move, entries move and the editor uploads.** The routes were POST but had no token; a request without a valid one is now answered with 403
   before anything is read for a change. Token ids: `cms_toggle`, `cms_copy`, `cms_move`, `cms_entries_move` (constants `AbstractCrudController::CSRF_*`) and `cms_upload`
   (`UploadController::CSRF_TOKEN_ID`); send it as the field `_token` or the header `X-CSRF-Token`. The bundle's lists render toggle and copy as POST forms and the move links
-  with `data-token`; **an overridden `crud/list.html.twig` must do the same** (`csrf_token('cms_move')` ...), a script that calls the endpoints must send the token.
+  with `data-token`; **an overridden `crud/list.html.twig` must do the same** (`csrf_token('cms_move')` ...) and give the toggle and copy forms `data-type="manual"` (they answer with a redirect to an HTML page; without the attribute the AJAX form component sends them as XHR with a JSON envelope, the mutation is done once and then the handler fails on `request.response.data` and the row is not redrawn), a script that calls the endpoints must send the token.
   `framework.csrf_protection` must be on (`symfony/security-csrf` is now required).
 - **One upload policy** (`Upload\UploadPolicy`): documents and pictures by media type *and* extension, 10M, 25 megapixels for pictures, corrupted pictures refused. The file and
   image form fields (also those of content types, nested too) and `ContentEntryUploadSubscriber` use it; the subscriber now takes a `ValidatorInterface` (the 3rd constructor argument)

@@ -182,7 +182,7 @@
                             </a>
                     {%- endif -%}
                     {%- if copy is defined and copy is not null and class is instanceof('\\ChamberOrchestra\\CmsBundle\\Contracts\\Entity\\CopyInterface') -%}
-                        <form method="post" action="{{ path(copy.route, copy.route_params|merge({id: entity.id})) }}" class="d-inline">
+                        <form method="post" action="{{ path(copy.route, copy.route_params|merge({id: entity.id})) }}" class="d-inline" data-type="manual">
                             <input type="hidden" name="_token" value="{{ csrf_token('cms_copy') }}">
                             <button type="submit" class="btn btn-solid theme-warning" {#
                             #}title="{{ 'common.copy'|trans }}" {#
@@ -192,7 +192,7 @@
                         </form>
                     {% endif %}
                     {%- if toggle is defined and toggle is not null and class is instanceof('\\ChamberOrchestra\\DoctrineExtensionsBundle\\Contracts\\Entity\\ToggleInterface') -%}
-                            <form method="post" action="{{ path(toggle.route, toggle.route_params|merge({id: entity.id})) }}" class="d-inline">
+                            <form method="post" action="{{ path(toggle.route, toggle.route_params|merge({id: entity.id})) }}" class="d-inline" data-type="manual">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cms_toggle') }}">
                                 <button type="submit" class="btn {{ entity.enabled ? 'btn-solid theme-info' : 'btn-outline theme-info' }}"
                                         data-bs-toggle="tooltip"

@@ -58,6 +58,16 @@ final class CrudListCsrfTest extends TestCase
         self::assertStringNotContainsString('<a href="/a_copy', $html);
     }
 
+    /**
+     * The forms answer with a redirect to an HTML page: the AJAX handler of the form component (JSON envelope) must leave them to the browser.
+     */
+    public function testToggleAndCopyFormsAreLeftToTheBrowser(): void
+    {
+        $html = $this->render();
+
+        self::assertSame(2, \preg_match_all('#<form method="post" action="/a_(?:toggle|copy)\?id=7"[^>]* data-type="manual"#', $html));
+    }
+
     public function testMoveLinksCarryTheToken(): void
     {
         $html = $this->render();

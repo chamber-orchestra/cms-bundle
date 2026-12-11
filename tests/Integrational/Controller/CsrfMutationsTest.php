@@ -80,7 +80,9 @@ final class CsrfMutationsTest extends CrudControllerTestCase
         $this->pushRequest()->request->set('_token', $this->token('cms_toggle'));
 
         $response = $c->toggle($a);
+        // a redirect to an HTML page, not a JSON envelope: the form is a native one (data-type="manual" in the list)
         self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame(302, $response->getStatusCode());
         $this->em->clear();
         self::assertFalse($this->em->find(TestSortArticle::class, $a->getId())->isEnabled());
     }
@@ -94,6 +96,20 @@ final class CsrfMutationsTest extends CrudControllerTestCase
         try {
             $c->copy($a);
             self::fail('a copy without a token must be rejected');
+        } catch (AccessDeniedHttpException) {
+        }
+        self::assertSame(1, $this->rows());
+    }
+
+    public function testCopyWithAnInvalidTokenIsRejectedAndCopiesNothing(): void
+    {
+        $a = $this->article();
+        $c = $this->controller(TestSortController::class, $this->options());
+        $this->pushRequest()->request->set('_token', 'forged');
+
+        try {
+            $c->copy($a);
+            self::fail('a copy with an invalid token must be rejected');
         } catch (AccessDeniedHttpException) {
         }
         self::assertSame(1, $this->rows());
