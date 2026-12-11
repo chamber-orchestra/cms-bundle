@@ -551,6 +551,8 @@ The bundle registers Twig extensions under the `@ChamberOrchestraCms` namespace.
 
 ## CSV export
 
+A text cell that would be run as a formula by a spreadsheet (starts with `=`, `+`, `-`, `@`, tab, CR or LF) is written with a `'` in front (`Generator\CsvCell`); numbers and Unicode are left as they are.
+
 When `SupportsExportOperation` is used, the filtered list can be exported as CSV via `CsvGenerator`. The export respects the same filter and mapping configuration as the list action.
 
 ## Testing

@@ -198,7 +198,7 @@ class CrudProcessor implements CrudProcessorInterface
             /** @var EntityRepository $er */
             $er = $this->em->getRepository($class);
 
-            return \array_values($er->indexBy());
+            return $er->indexBy();
         }
 
         return \explode(',', (string) $dto->entities);
@@ -336,8 +336,14 @@ class CrudProcessor implements CrudProcessorInterface
 
         foreach ($properties as $property) {
             $name = $property->getName();
-            if ('id' === $name || 'slug' === $name) {
+            if ('id' === $name) {
                 $property->setValue($cloned, null);
+                continue;
+            }
+
+            if ('slug' === $name) {
+                // a slug is made again for the copy; a property that cannot hold null (the slug bundle's `string $slug = ''`) starts empty, as a new entity does
+                $property->setValue($cloned, $property->getType()?->allowsNull() ?? true ? null : '');
                 continue;
             }
 

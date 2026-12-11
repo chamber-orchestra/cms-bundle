@@ -25,7 +25,7 @@ final class CsvCell
 {
     private const string NUMBER = '/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:[eE][+-]?\d+)?$/';
 
-    public static function safe(mixed $value): mixed
+    public static function safe(string|int|float|bool|null $value): string|int|float|bool|null
     {
         if (!\is_string($value) || '' === $value || 1 === \preg_match(self::NUMBER, $value)) {
             return $value;

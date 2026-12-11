@@ -1,3 +1,47 @@
+# Audit fixes (security, data integrity, performance)
+
+Upgrade notes for the application. No database migration of the bundle itself; the file bundle's outbox table is required (see `chamber-orchestra/file-bundle`, "Upgrade notes (8.2)").
+After the upgrade: clear the Symfony cache (the templates changed) and rebuild the front-end assets (`sort_controller.js` and `wysiwyg_controller.js` changed).
+
+## Breaking
+- **Lists show data as text.** A cell value of an entity is escaped (it was printed with `|raw`: stored XSS). What the template builds (badges, links, icons, the phone
+  format) stays HTML. A `transform` callable that returns HTML must return a `Twig\Markup` (`new Markup($html, 'UTF-8')`); a plain string is shown as text.
+  Flash messages, form error messages and breadcrumb names are escaped too. The `wysiwyg` HTML of content entries is cleaned by an allowlist (`Sanitizer\RichTextSanitizer`,
+  Twig filter `cms_rich_text`): use `{{ value|cms_rich_text }}` instead of `|raw` in your own content block templates.
+- **CSRF for toggle, copy, move, entries move and the editor uploads.** The routes were POST but had no token; a request without a valid one is now answered with 403
+  before anything is read for a change. Token ids: `cms_toggle`, `cms_copy`, `cms_move`, `cms_entries_move` (constants `AbstractCrudController::CSRF_*`) and `cms_upload`
+  (`UploadController::CSRF_TOKEN_ID`); send it as the field `_token` or the header `X-CSRF-Token`. The bundle's lists render toggle and copy as POST forms and the move links
+  with `data-token`; **an overridden `crud/list.html.twig` must do the same** (`csrf_token('cms_move')` ...), a script that calls the endpoints must send the token.
+  `framework.csrf_protection` must be on (`symfony/security-csrf` is now required).
+- **One upload policy** (`Upload\UploadPolicy`): documents and pictures by media type *and* extension, 10M, 25 megapixels for pictures, corrupted pictures refused. The file and
+  image form fields (also those of content types, nested too) and `ContentEntryUploadSubscriber` use it; the subscriber now takes a `ValidatorInterface` (the 3rd constructor argument)
+  and throws `Exception\InvalidUploadException` before it stores anything. A field narrows the policy with `mime_types` / `extensions`; there is no option to widen it:
+  subclass the type to do so. SVG is not accepted.
+- **CSV export**: a text cell that starts with `=`, `+`, `-`, `@`, tab, CR or LF (also after spaces) gets a `'` in front (`Generator\CsvCell`); numbers and numeric strings,
+  Unicode and the CSV quoting are unchanged. A phone number with a plus is text and gets the `'`. Both the streaming export and `CsvGenerator` do it.
+- **Content entries belong to their owner**: `entriesUpdate`, `entriesMove` and `entriesDelete` answer 404 (or a form error for the hidden id of the delete form,
+  `DeleteType` option `owner`) for an entry of another owner or of another owner class with the same id. `ContentEntryRepository::findByOwnerId()` is deprecated (it mixes owner
+  classes): implement `Api\HasContentEntriesOwnerClassInterface` on the API view, the subscriber then uses `findByOwnerClassAndId()`. Application authorization (a voter on the
+  parent) is untouched.
+- `CrudProcessor` takes the file bundle's `Outbox` as an optional 5th constructor argument and asks it to work after its own commit; `ContentEntry::isOwnedBy()`,
+  `ContentEntryRepository::findOneOfOwner()` are new. The content entry queries join `contentType` (one query for the entries of an owner).
+
+## Behaviour
+- Bulk delete and bulk update work in batches of 100 rows inside **one** transaction (all or nothing as before; the events, soft delete and the journal work per row); the saved
+  rows of a batch are detached, so the unit of work no longer holds every row. The ids are read before the transaction opens.
+- The journal (`AuditWriter::writeMany()`) writes the lines of a flush with one `INSERT` per 200 lines.
+- `copy()` of an entity whose `slug` property cannot hold null (the slug bundle's `string $slug = ''`) no longer fails with a TypeError.
+- PHP 8.5: `ReflectionProperty::setAccessible()` calls are removed.
+
+## Measured (PostgreSQL 18, PHP 8.5, in the test suite)
+- 120 journalled rows in one flush: 120 -> 1 `INSERT INTO audit_log` (450 rows: 3).
+- 30 content entries of 5 types rendered: 6 -> 1 `SELECT`.
+- `bulkUpdate` of 1000 rows: managed entities after the call 1000 -> 0, `SELECT` 1 -> 10, `UPDATE` 1000 -> 1000 (peak memory of this test is small either way: about 2 MB -> 0.4-0.8 MB, rows are tiny).
+- `spl_object_id` instead of `spl_object_hash`: 2M calls 195 ms -> 61 ms (micro benchmark).
+
+## Not done
+- A rate limit for the expensive endpoints (upload, bulk, export): it needs a limiter and a key policy that only the application knows (`framework.rate_limiter`); not added.
+
 # Changes since v8.2.0-BETA1
 
 What the 8.2 line adds to `v8.2.0-BETA1` (`aa8f846`): the new admin front end (Stimulus, Bootstrap 6), dashboard-style lists, bulk update, the journal of the administrators and more. They were made in a real application (saabcity2) first.

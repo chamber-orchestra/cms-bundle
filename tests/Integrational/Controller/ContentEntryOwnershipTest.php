@@ -132,4 +132,34 @@ final class ContentEntryOwnershipTest extends CrudControllerTestCase
         $own->submit(['entity' => (string) $this->entryA->getId()]);
         self::assertTrue($own->isValid(), (string) $own->getErrors(true));
     }
+
+    public function testDeleteThroughTheControllerAnswersWithAValidationFailureAndDeletesNothing(): void
+    {
+        $c = $this->controller2();
+        $request = $this->pushRequest('DELETE');
+        $request->request->set('delete', ['entity' => (string) $this->entryB->getId(), '_token' => $this->token('delete')]);
+        $a = $this->em->find(TestArticle::class, $this->a->getId());
+
+        $response = $c->entriesDelete($a);
+
+        self::assertInstanceOf(\ChamberOrchestra\ViewBundle\View\ViewInterface::class, $response);
+        self::assertInstanceOf(\ChamberOrchestra\FormBundle\View\ValidationFailedView::class, $response);
+        $this->em->clear();
+        self::assertNotNull($this->em->find(ContentEntry::class, $this->entryB->getId()));
+    }
+
+    public function testDeleteThroughTheControllerRemovesTheEntryOfTheOwner(): void
+    {
+        $c = $this->controller2();
+        $request = $this->pushRequest('DELETE');
+        $request->request->set('delete', ['entity' => (string) $this->entryA->getId(), '_token' => $this->token('delete')]);
+        $a = $this->em->find(TestArticle::class, $this->a->getId());
+
+        $c->entriesDelete($a);
+
+        $this->em->clear();
+        $entry = $this->em->find(ContentEntry::class, $this->entryA->getId());
+        self::assertTrue(null === $entry || $entry->isDeleted(), 'the entry is deleted (soft)');
+        self::assertNotNull($this->em->find(ContentEntry::class, $this->entryOther->getId()));
+    }
 }

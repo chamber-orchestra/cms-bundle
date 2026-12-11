@@ -39,6 +39,7 @@ final class CmsKernel extends Kernel
             new ChamberOrchestraDoctrineClockBundle(),
             new ChamberOrchestraDoctrineSortBundle(),
             new \ChamberOrchestra\FileBundle\ChamberOrchestraFileBundle(),
+            new \ChamberOrchestra\DoctrineSlugBundle\ChamberOrchestraDoctrineSlugBundle(),
             new \ChamberOrchestra\PaginationBundle\ChamberOrchestraPaginationBundle(),
         ];
     }
@@ -69,6 +70,7 @@ final class CmsKernel extends Kernel
         $container->extension('chamber_orchestra_doctrine_extensions', []);
         $container->extension('chamber_orchestra_doctrine_clock', []);
         $container->extension('chamber_orchestra_doctrine_sort', []);
+        $container->extension('chamber_orchestra_doctrine_slug', []);
         $container->extension('chamber_orchestra_pagination', []);
         $container->extension('chamber_orchestra_file', ['storages' => ['default' => ['driver' => 'file_system', 'path' => \realpath(\sys_get_temp_dir()).'/cms_bundle_file_test', 'uri_prefix' => '/uploads']]]);
         $container->services()
@@ -92,6 +94,7 @@ final class CmsKernel extends Kernel
     {
         // where a controller redirects to after an operation
         $routes->add('cms_test_sort_article_index', '/articles')->controller('kernel::index');
+        $routes->add('cms_test_article_entries_index', '/articles/{id}/entries')->controller('kernel::index');
     }
 
     public function getCacheDir(): string
