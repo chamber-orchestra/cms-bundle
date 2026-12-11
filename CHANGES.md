@@ -4,8 +4,9 @@ Upgrade notes for the application. No database migration of the bundle itself; t
 After the upgrade: clear the Symfony cache (the templates changed) and rebuild the front-end assets (`sort_controller.js` and `wysiwyg_controller.js` changed).
 
 ## Breaking
+- **Forms that do not answer with the JSON envelope opt out with `data-type="manual"`** (the form component sends every other form by XHR). Added to the audit restore and filter forms, the login form and the search box; the bulk forms used `data-manual`, which nothing read: they use `data-type="manual"` now (an overridden template or script that sets `data-manual` must switch). `tests/Unit/Twig/FormsOptOutTest.php` checks every template.
 - **Twig 4 ready.** The `spaceless` filter is replaced by `cms_compact_html` in the templates of the bundle (Twig deprecated it in 3.12 and removed it in Twig 4; the whole page
-  was escaped as text without it). Your own templates that override one of ours and use `{% apply spaceless %}` keep working on Twig 3 and need the change on Twig 4.
+  was escaped as text without it). Your own templates that override one of ours and use `{% apply spaceless %}` keep working on Twig 3 and need the change on Twig 4. Twig 4 itself is verified only with path repositories (`composer.twig4.json`, 4.0.0-beta1): the released menu-, image- and pagination-bundle v8.2.0 require `twig/twig ^3.29`, so a released cms-bundle installs on Twig 3 until their next releases (which allow `^4.0`).
   `macro/html.html.twig`: `attributes(attr, translation_domain = null, attr_translation_parameters = {})` (it failed with "Variable translation_domain does not exist" for a
   `title` or `placeholder` attribute in the debug mode). New requirements: `twig/intl-extra`, `twig/extra-bundle`, `symfony/asset` (the templates already used them).
 - **Lists show data as text.** A cell value of an entity is escaped (it was printed with `|raw`: stored XSS). What the template builds (badges, links, icons, the phone

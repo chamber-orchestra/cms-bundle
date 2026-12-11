@@ -4,5 +4,7 @@ composer.lock
 .php-cs-fixer.cache
 .twig-cs-fixer.cache
 .phpunit.cache/
-.claude//tests/Browser/node_modules/
+.claude/
+/tests/Browser/node_modules/
 /tests/Browser/dist/
+/composer.twig4.lock
