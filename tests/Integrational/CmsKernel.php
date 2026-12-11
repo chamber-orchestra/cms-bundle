@@ -38,6 +38,7 @@ final class CmsKernel extends Kernel
             new ChamberOrchestraDoctrineExtensionsBundle(),
             new ChamberOrchestraDoctrineClockBundle(),
             new ChamberOrchestraDoctrineSortBundle(),
+            new \ChamberOrchestra\FileBundle\ChamberOrchestraFileBundle(),
             new \ChamberOrchestra\PaginationBundle\ChamberOrchestraPaginationBundle(),
         ];
     }
@@ -69,6 +70,7 @@ final class CmsKernel extends Kernel
         $container->extension('chamber_orchestra_doctrine_clock', []);
         $container->extension('chamber_orchestra_doctrine_sort', []);
         $container->extension('chamber_orchestra_pagination', []);
+        $container->extension('chamber_orchestra_file', ['storages' => ['default' => ['driver' => 'file_system', 'path' => \realpath(\sys_get_temp_dir()).'/cms_bundle_file_test', 'uri_prefix' => '/uploads']]]);
         $container->services()
             ->set(\ChamberOrchestra\FormBundle\Type\HiddenEntityType::class)->autowire()->tag('form.type');
         $container->services()
@@ -79,6 +81,7 @@ final class CmsKernel extends Kernel
         // the statements of the connection are counted by the tests that measure SQL (StatementLog)
         $container->services()->set('test.statement_log', StatementLog::class);
         $container->services()->set('test.sql_middleware', \Doctrine\DBAL\Logging\Middleware::class)->args([new \Symfony\Component\DependencyInjection\Reference('test.statement_log')])->tag('doctrine.middleware');
+        $container->services()->alias('test.outbox', \ChamberOrchestra\FileBundle\Outbox\Outbox::class)->public();
         $container->services()->alias('test.form_factory', 'form.factory')->public();
         $container->services()
             ->alias('test.csrf_token_manager', 'security.csrf.token_manager')

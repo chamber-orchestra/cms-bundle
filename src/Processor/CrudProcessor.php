@@ -28,6 +28,7 @@ use ChamberOrchestra\DoctrineExtensionsBundle\Repository\EntityRepository;
 use ChamberOrchestra\DoctrineSortBundle\Contracts\Entity\SortInterface;
 use ChamberOrchestra\DoctrineSortBundle\Mapping\Configuration\SortConfiguration;
 use ChamberOrchestra\FileBundle\Mapping\Attribute\UploadableProperty;
+use ChamberOrchestra\FileBundle\Outbox\Outbox;
 use ChamberOrchestra\MetadataBundle\EventSubscriber\MetadataConfigurationTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -47,7 +48,9 @@ class CrudProcessor implements CrudProcessorInterface
         protected EntityManagerInterface $em,
         protected EventDispatcherInterface $dispatcher,
         protected CrudUtils $utils,
-        protected Instantiator $instantiator
+        protected Instantiator $instantiator,
+        /** removes the files replaced or deleted by a transaction once it has committed (the file bundle): the processor asks it to work after its own commit */
+        protected ?Outbox $outbox = null,
     ) {
     }
 
@@ -64,6 +67,7 @@ class CrudProcessor implements CrudProcessorInterface
             $this->em->persist($entity);
             $this->em->flush();
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -84,6 +88,7 @@ class CrudProcessor implements CrudProcessorInterface
             $this->em->persist($entity);
             $this->em->flush();
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -102,6 +107,7 @@ class CrudProcessor implements CrudProcessorInterface
             $this->em->persist($entity);
             $this->em->flush();
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -116,6 +122,7 @@ class CrudProcessor implements CrudProcessorInterface
             $this->deleteEntity($meta, $dto, $entity);
             $this->em->flush();
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -137,6 +144,7 @@ class CrudProcessor implements CrudProcessorInterface
                 $this->deleteEntity($meta, $delete, $entity);
             });
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -168,6 +176,7 @@ class CrudProcessor implements CrudProcessorInterface
                 ++$count;
             });
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -243,6 +252,7 @@ class CrudProcessor implements CrudProcessorInterface
             $this->em->persist($entity);
             $this->em->flush();
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
@@ -303,6 +313,7 @@ class CrudProcessor implements CrudProcessorInterface
             $this->em->persist($copied);
             $this->em->flush();
             $this->em->commit();
+            $this->outbox?->drainWritten();
         } catch (\Throwable $e) {
             $this->em->rollback();
             throw $e;
