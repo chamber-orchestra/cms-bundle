@@ -13,6 +13,7 @@ namespace Tests\Integrational\Audit;
 
 use ChamberOrchestra\CmsBundle\Audit\Entity\AuditLog;
 use ChamberOrchestra\CmsBundle\Controller\AuditController;
+use ChamberOrchestra\DoctrineExtensionsBundle\Filter\SoftDeleteFilter;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -22,6 +23,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Tests\Integrational\CmsKernel;
+use Tests\Integrational\Entity\TestArticle;
+use Tests\Integrational\Entity\TestComposite;
+use Tests\Integrational\Entity\TestSoftDeleteArticle;
+use Tests\Integrational\StatementLog;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
@@ -45,7 +50,7 @@ final class AuditListTest extends KernelTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->connection = $this->em->getConnection();
         $tool = new SchemaTool($this->em);
-        $metas = [$this->em->getClassMetadata(AuditLog::class)];
+        $metas = \array_map($this->em->getClassMetadata(...), [AuditLog::class, TestSoftDeleteArticle::class, TestComposite::class, TestArticle::class]);
         $tool->dropSchema($metas);
         $tool->createSchema($metas);
         // seventy lines of the journal: rehearsals of one conductor, the newest first by the minute
@@ -63,7 +68,18 @@ final class AuditListTest extends KernelTestCase
      */
     private function page(array $query, bool $enabled = true): array
     {
-        $twig = new Environment(new ArrayLoader(['@ChamberOrchestraCms/audit/index.html.twig' => '{{ {pager: pager, rows: rows|length, first: rows[0].entity_label|default("")}|json_encode|raw }}']));
+        /** @var array{pager: array{total: int, page: int, pages: int, limit: int}, rows: int, first: string} $shown */
+        $shown = \json_decode($this->render($query, '{{ {pager: pager, rows: rows|length, first: rows[0].entity_label|default("")}|json_encode|raw }}', $enabled), true, flags: \JSON_THROW_ON_ERROR);
+
+        return $shown;
+    }
+
+    /**
+     * @param array<string, scalar> $query
+     */
+    private function render(array $query, string $template, bool $enabled = true): string
+    {
+        $twig = new Environment(new ArrayLoader(['@ChamberOrchestraCms/audit/index.html.twig' => $template]));
         $controller = new AuditController($this->connection, $this->em, $this->createStub(TranslatorInterface::class), $enabled);
         $controller->setContainer(new class($twig) implements ContainerInterface {
             public function __construct(private readonly Environment $twig)
@@ -81,10 +97,7 @@ final class AuditListTest extends KernelTestCase
             }
         });
 
-        /** @var array{pager: array{total: int, page: int, pages: int, limit: int}, rows: int, first: string} $shown */
-        $shown = \json_decode((string) $controller->index(Request::create('/audit', 'GET', $query))->getContent(), true, flags: \JSON_THROW_ON_ERROR);
-
-        return $shown;
+        return (string) $controller->index(Request::create('/audit', 'GET', $query))->getContent();
     }
 
     public function testAPageHasThirtyTwoLinesAndThePagerSaysSo(): void
@@ -122,5 +135,97 @@ final class AuditListTest extends KernelTestCase
     {
         $this->expectException(NotFoundHttpException::class);
         $this->page([], enabled: false);
+    }
+
+    /**
+     * 128 rows of "deleted" in the journal, ids repeated, on three kinds of entity (a numeric id, a uuid, no soft delete) and a class that is gone.
+     *
+     * @return list<string> what the page must show for each row, newest first: 1 (still deleted: restore is offered), 0 (not)
+     */
+    private function deleteRows(): array
+    {
+        $articles = $composites = [];
+        for ($i = 1; $i <= 20; ++$i) {
+            $article = new TestSoftDeleteArticle();
+            $article->title = 'A'.$i;
+            $this->em->persist($article);
+            $composite = new TestComposite();
+            $composite->setName('Composite '.$i);
+            $this->em->persist($composite);
+            $this->em->persist($plain = new TestArticle());
+            $plain->title = 'P'.$i;
+            if (0 === $i % 2) {
+                $article->delete(); // still deleted
+                $composite->delete();
+            }
+            $articles[] = $article;
+            $composites[] = $composite;
+        }
+        $this->em->flush();
+        $ids = [];
+        foreach ($articles as $i => $article) {
+            $ids[] = ['App\\Gone', 'g'.$i, 0]; // the class is not there any more
+            $ids[] = [TestArticle::class, (string) ($i + 1), 0]; // no soft delete
+            $ids[] = [TestSoftDeleteArticle::class, (string) $article->getId(), $article->isDeleted() ? 1 : 0];
+            $ids[] = [TestComposite::class, (string) $composites[$i]->getId(), $composites[$i]->isDeleted() ? 1 : 0];
+        }
+        $ids[] = [TestSoftDeleteArticle::class, '999999', 0]; // deleted for good
+        $ids[] = [TestComposite::class, '00000000-0000-4000-8000-000000000000', 0];
+        $this->connection->executeStatement('DELETE FROM audit_log');
+        $expected = [];
+        for ($n = 0; $n < 128; ++$n) { // 82 distinct, the rest repeat them
+            [$class, $id, $flag] = $ids[$n % \count($ids)];
+            $this->connection->executeStatement(
+                "INSERT INTO audit_log (id, occurred_at, actor, action, entity_class, entity_id, entity_label) VALUES (gen_random_uuid(), timestamp '2026-01-01 10:00:00' + (? || ' minutes')::interval, 'conductor@example.com', 'delete', ?, ?, 'row')",
+                [$n, $class, $id],
+            );
+            $expected[$n] = $flag;
+        }
+        $this->em->clear();
+
+        return \array_map(\strval(...), \array_reverse($expected));
+    }
+
+    private const string FLAGS = '{{ rows|map(r => r.deleted ? 1 : 0)|join("") }}';
+
+    public function testTheDeletedRowsAreChosenByTheStatusOfTheEntity(): void
+    {
+        $expected = $this->deleteRows();
+        StatementLog::reset();
+        $flags = $this->render(['limit' => 128], self::FLAGS);
+
+        self::assertSame(\implode('', $expected), $flags);
+        self::assertStringContainsString('1', $flags);
+        self::assertStringContainsString('0', $flags);
+        $status = StatementLog::count('/FROM (test_soft_delete_article|test_composite|test_article)\b/');
+        \fwrite(\STDERR, \sprintf("\n[measure] audit list: 128 delete rows -> %d status queries, %d statements in all\n", $status, \count(StatementLog::$statements)));
+        // one query per class that has soft delete (two) and per batch of ids: not one per row, and none for the class that is gone or has no soft delete
+        self::assertSame(2, $status);
+        self::assertCount(6, StatementLog::$statements, 'count(*), the page, the actors, the classes and the two status queries');
+    }
+
+    public function testTheFilterIsPutBackAsItWasAlsoWhenTheReadingFails(): void
+    {
+        $expected = $this->deleteRows();
+        $filters = $this->em->getFilters();
+        $filter = $filters->enable(SoftDeleteFilter::class);
+        \assert($filter instanceof SoftDeleteFilter);
+        $filter->disableForEntity('Tests\\Integrational\\Entity\\SomethingElse');
+        $before = (string) $filter;
+
+        $flags = $this->render(['limit' => 128], self::FLAGS);
+        self::assertSame(\implode('', $expected), $flags, 'the deleted rows are seen through the filter');
+        self::assertSame($filter, $filters->getFilter(SoftDeleteFilter::class), 'the same filter, not a new one');
+        self::assertSame($before, (string) $filter, 'its classes and parameters as they were');
+
+        $this->connection->executeStatement('DROP TABLE test_composite CASCADE');
+        try {
+            $this->render(['limit' => 128], self::FLAGS);
+            self::fail('the table is gone: the reading fails');
+        } catch (\Throwable $e) {
+            self::assertNotInstanceOf(\PHPUnit\Framework\AssertionFailedError::class, $e);
+        }
+        self::assertTrue($filters->isEnabled(SoftDeleteFilter::class));
+        self::assertSame($before, (string) $filter, 'and after the failure too');
     }
 }

@@ -16,7 +16,9 @@ use ChamberOrchestra\DoctrineExtensionsBundle\Contracts\Entity\SoftDeleteInterfa
 use ChamberOrchestra\DoctrineExtensionsBundle\Filter\SoftDeleteFilter;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\Types\ConversionException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query\Filter\SQLFilter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -31,6 +33,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class AuditController extends AbstractController
 {
+    private const int ID_BATCH = 500; // ids in one `IN (...)` when the status of the deleted rows is read
     private const int PER_PAGE = 32; // the sizes of a page as in every list: 32, 64, 128 (`limit`)
 
     public function __construct(
@@ -79,11 +82,12 @@ final class AuditController extends AbstractController
             'SELECT a.id::text AS id, a.occurred_at, to_char(a.occurred_at, \'YYYY-MM-DD HH24:MI:SS\') AS occurred_text, a.actor, a.action, a.entity_class, a.entity_id, a.entity_label, a.changes, a.ip, a.signature FROM audit_log a WHERE '.$condition.' ORDER BY a.occurred_at DESC, a.id DESC LIMIT '.$limit.' OFFSET '.(($page - 1) * $limit),
             $params,
         );
+        $stillDeleted = $this->stillDeleted($rows);
         foreach ($rows as &$row) {
             $changes = \is_string($row['changes']) ? \json_decode($row['changes'], true) : null;
             $row['changes'] = \is_array($changes) ? $changes : [];
             $row['kind'] = $this->kind(self::text($row['entity_class']));
-            $row['deleted'] = 'delete' === $row['action'] && $this->isStillDeleted(self::text($row['entity_class']), self::text($row['entity_id']));
+            $row['deleted'] = 'delete' === $row['action'] && isset($stillDeleted[self::text($row['entity_class'])][self::text($row['entity_id'])]);
             // the seal: true (fits), false (does not: the line was changed or made by hand), null (no seal: written before they were on, or they are off)
             $row['sealed'] = null === $this->signer || !$this->signer->enabled() || !\is_string($row['signature']) ? null : $this->signer->verify(
                 $row['signature'],
@@ -167,11 +171,125 @@ final class AuditController extends AbstractController
         return \is_scalar($value) ? (string) $value : '';
     }
 
-    private function isStillDeleted(string $class, string $id): bool
+    /**
+     * Which ids of the rows of the page are still deleted, by class (`[class => [id => true]]`): one query per class and batch of ids, however many rows repeat them.
+     * A class that is gone, is not mapped or has no soft delete has no ids in it, as the one that is not found.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return array<string, array<string, true>>
+     */
+    private function stillDeleted(array $rows): array
     {
-        $entity = $this->find($class, $id);
+        $wanted = [];
+        foreach ($rows as $row) {
+            if ('delete' === $row['action']) {
+                $wanted[self::text($row['entity_class'])][self::text($row['entity_id'])] = true;
+            }
+        }
+        $deleted = [];
+        foreach ($wanted as $class => $ids) {
+            $deleted[$class] = $this->deletedIds((string) $class, \array_map('strval', \array_keys($ids)));
+        }
 
-        return \interface_exists(SoftDeleteInterface::class) && $entity instanceof SoftDeleteInterface && $entity->isDeleted();
+        return $deleted;
+    }
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return array<string, true>
+     */
+    private function deletedIds(string $class, array $ids): array
+    {
+        if (!\interface_exists(SoftDeleteInterface::class) || !\class_exists($class) || !\is_a($class, SoftDeleteInterface::class, true) || $this->em->getMetadataFactory()->isTransient($class)) {
+            return [];
+        }
+        $meta = $this->em->getClassMetadata($class);
+        $deleted = [];
+        if ($meta->isIdentifierComposite || $meta->containsForeignIdentifier) { // not one plain id to put into `IN`: one by one, as the restore does
+            foreach ($ids as $id) {
+                $entity = $this->find($class, $id);
+                if ($entity instanceof SoftDeleteInterface && $entity->isDeleted()) {
+                    $deleted[$id] = true;
+                }
+            }
+
+            return $deleted;
+        }
+        $field = $meta->getSingleIdentifierFieldName();
+        $type = (string) $meta->getTypeOfField($field);
+        $whole = \in_array($type, ['integer', 'smallint', 'bigint'], true);
+        $fold = \str_contains($type, 'uuid') || \str_contains($type, 'ulid'); // the same id in any case
+        $key = static fn (string $id): string => $fold ? \strtolower($id) : $id;
+        $byKey = [];
+        foreach ($ids as $id) {
+            if (!$whole || 1 === \preg_match('/^-?\d+$/D', $id)) { // a text in the place of a number is not any row
+                $byKey[$key($id)][] = $id;
+            }
+        }
+        $repository = $this->em->getRepository($class);
+        $this->readingDeleted($class, static function () use ($repository, $meta, $field, $byKey, $key, &$deleted): void {
+            $keep = static function (object $entity) use ($meta, $field, $byKey, $key, &$deleted): void {
+                $id = $meta->getIdentifierValues($entity)[$field] ?? null;
+                if ($entity instanceof SoftDeleteInterface && $entity->isDeleted() && (\is_scalar($id) || $id instanceof \Stringable)) {
+                    foreach ($byKey[$key((string) $id)] ?? [] as $original) {
+                        $deleted[$original] = true;
+                    }
+                }
+            };
+            foreach (\array_chunk(\array_keys($byKey), self::ID_BATCH) as $batch) {
+                $batch = \array_map('strval', $batch);
+                try {
+                    foreach ($repository->findBy([$field => $batch]) as $entity) {
+                        $keep($entity);
+                    }
+                } catch (ConversionException) { // one id that is not of the type of the column: the others still count
+                    foreach ($batch as $id) {
+                        try {
+                            if (null !== $one = $repository->find($id)) {
+                                $keep($one);
+                            }
+                        } catch (ConversionException) {
+                        }
+                    }
+                }
+            }
+        });
+
+        return $deleted;
+    }
+
+    /**
+     * Reads with the soft delete filter off for the class and puts the filter back as it was (the classes it was off for, the parameters), whatever the reading does.
+     *
+     * @param callable(): void $read
+     */
+    private function readingDeleted(string $class, callable $read): void
+    {
+        $filters = $this->em->getFilters();
+        $filter = $filters->isEnabled(SoftDeleteFilter::class) ? $filters->getFilter(SoftDeleteFilter::class) : null;
+        if (!$filter instanceof SoftDeleteFilter) {
+            $read();
+
+            return;
+        }
+        /** @var array<string, \Doctrine\ORM\Query\Filter\Parameter> $before */
+        $before = \Closure::bind(fn (): array => $this->parameters, $filter, SQLFilter::class)();
+        $disabled = isset($before['disabled']) ? $before['disabled']->value : [];
+        $off = \is_array($disabled) && \in_array($class, $disabled, true);
+        /* @var class-string $class */
+        $filter->disableForEntity($class);
+        try {
+            $read();
+        } finally {
+            if (!$off) {
+                $filter->enableForEntity($class);
+            }
+            \Closure::bind(function () use ($before): void {
+                $this->parameters = $before;
+            }, $filter, SQLFilter::class)();
+        }
     }
 
     /**
