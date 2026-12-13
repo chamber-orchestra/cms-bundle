@@ -72,7 +72,7 @@
     {%- set attr = attr|merge({novalidate: "novalidate"}) -%}
     {%- set attr = attr|merge({"data-form": form.vars.name}) -%}
     {%- if attr.id is not defined -%}
-        {%- set attr = attr|merge({"id": form.vars.id}) -%}
+        {%- set attr = attr|merge({"id": (form_id is defined and form_id) ? form_id : form.vars.id}) -%}
     {%- endif -%}
     {{- parent() -}}
 {%- endblock form_start -%}
