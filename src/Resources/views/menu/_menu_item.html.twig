@@ -23,7 +23,7 @@
     {%- endset -%}
 
     <li {{- html.attributes({"class": classes|join(" ")}) -}}>
-        {%- set has_children = child.children|length and accessor.accessToChildren(child.children) -%}
+        {%- set has_children = child.children|filter(c => accessor.access(c) and c.extra('visible') is not same as(false))|length > 0 -%}
         {%- if has_children %}
             <a class="nav-link {{ active ? 'active' }}" {#
             #}data-bs-toggle="collapse" {#

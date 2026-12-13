@@ -9,6 +9,7 @@
         <ul class="nav nav-aside flex-column" id="nav-aside">
             {%- for child in root %}
                 {%- if child.section -%}
+                    {%- if accessor.access(child) and child.extra('visible') is not same as(false) -%}
                     <li class="nav-section">
                         <h5 class="nav-section-label">{{ child.label|raw }}</h5>
                         <ul class="nav">
@@ -17,6 +18,7 @@
                             {%- endfor -%}
                         </ul>
                     </li>
+                    {%- endif -%}
                 {%- else -%}
                     {%- include '@ChamberOrchestraCms/menu/_menu_item.html.twig' with {child: child, matcher: matcher, accessor: accessor} only -%}
                 {%- endif -%}
