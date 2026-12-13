@@ -410,6 +410,13 @@ A "+" appears beside the select. It opens the create form of that controller in 
 
 The bundle ships SCSS + JS source files under `Resources/assets/`. You build them yourself so you can customise variables and override styles.
 
+Stimulus controllers of `Resources/assets/controllers/` are registered by the entry `entry/cms.js` (a glob: a new file needs no registration). Two that a template of yours may use directly:
+
+- `live-search`: a list's search field that filters as the words are typed. `<label data-controller="live-search"><input type="search" data-live-search-target="input" data-action="input->live-search#type" form="cms-filter-form" name="..."></label>`: the filter form is sent 350 ms after the last key (never for one letter) and the field gets the focus back.
+- `aside`: the menu. A label that does not fit ends with dots and slides to its end under the pointer; nothing to configure.
+
+Rebuild the assets after every upgrade of the bundle: `CHANGES.md` says which files changed.
+
 ### Setup with `pentatrion/vite-bundle`
 
 Install the Symfony integration and the required plugins:

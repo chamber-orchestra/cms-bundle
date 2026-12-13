@@ -10,7 +10,10 @@ export default class extends Controller {
     connect() {
         this.onClick = (event) => this.toggleItem(event);
         this.onKey = (event) => event.key === 'Escape' && this.close();
-        this.onPoint = (event) => this.place(event);
+        this.onPoint = (event) => {
+            this.measure(event);
+            this.place(event);
+        };
         this.element.addEventListener('click', this.onClick);
         this.element.addEventListener('mouseover', this.onPoint);
         this.element.addEventListener('focusin', this.onPoint);
@@ -41,6 +44,15 @@ export default class extends Controller {
 
     rail() {
         return window.matchMedia(WIDE).matches && this.element.classList.contains('aside-closed');
+    }
+
+    // A label that does not fit slides to its end while the pointer is on it: how far (and how long, about 40 ms for every pixel) is measured when it is pointed at.
+    measure(event) {
+        const label = event.target.closest?.('.nav-link')?.querySelector(':scope > span:not(.badge)');
+        if (!label) return;
+        const extra = Math.max(0, label.scrollWidth - label.clientWidth);
+        label.style.setProperty('--slide', `${extra}px`);
+        label.style.setProperty('--slide-time', `${(extra * 0.04).toFixed(2)}s`);
     }
 
     // In the rail: where the pointed item is, for its fly-out.
