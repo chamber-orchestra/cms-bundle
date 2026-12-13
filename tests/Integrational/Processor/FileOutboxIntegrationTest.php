@@ -11,13 +11,13 @@ declare(strict_types=1);
 
 namespace Tests\Integrational\Processor;
 
-use ChamberOrchestra\FileBundle\Events\PreRemoveEvent;
 use ChamberOrchestra\CmsBundle\Events\DeleteEvent;
 use ChamberOrchestra\CmsBundle\Form\Dto\BulkOperationDto;
 use ChamberOrchestra\CmsBundle\Form\Dto\EntityDto;
 use ChamberOrchestra\CmsBundle\Processor\CrudProcessor;
 use ChamberOrchestra\CmsBundle\Processor\Instantiator;
 use ChamberOrchestra\CmsBundle\Processor\Utils\CrudUtils;
+use ChamberOrchestra\FileBundle\Events\PreRemoveEvent;
 use ChamberOrchestra\FileBundle\Outbox\Outbox;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
