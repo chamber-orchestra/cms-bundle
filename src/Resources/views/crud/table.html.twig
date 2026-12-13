@@ -1,0 +1,76 @@
+{#- A plain list of a page that is not a CRUD section (rows come from the controller, no entity): the same card as a list of a section, the bar with the search and the tools, a table with the headings that stick, the footer with the total.
+    Blocks: `table_note` (a quiet line above the bar), `table_search` (set it to the name of the GET parameter of the search, empty = no search field; `table_search_value`, `table_search_placeholder`),
+    `table_tools` (buttons at the right end of the bar), `table_headings` (the `<th>` cells), `table_rows` (the `<tr>` rows), `table_empty` (the text of an empty list), `table_foot` (the footer, e.g. the total). -#}
+{%- extends '@ChamberOrchestraCms/base.html.twig' -%}
+{%- block card_class -%}dash-card dash-card-wide cms-list-card{%- endblock -%}
+{%- block content_header -%}{%- endblock -%}
+{%- block content_body_inner -%}
+    {%- for type, messages in app.flashes -%}{%- for message in messages -%}<div class="alert theme-{{ type == 'error' ? 'danger' : type }} m-2" role="status">{{ message }}</div>{%- endfor -%}{%- endfor -%}
+    {%- set note = block('table_note')|trim -%}
+    {%- if note is not empty -%}<p class="cms-list-note">{{ note|raw }}</p>{%- endif -%}
+    {%- set search = block('table_search')|trim -%}
+    {%- set tools = block('table_tools')|trim -%}
+    {%- if search is not empty or tools is not empty -%}
+        <div class="cms-list-bar">
+            {%- if search is not empty -%}
+                <form method="get" action="{{ app.request.pathInfo }}" class="cms-list-search-form" data-type="manual">
+                    <label class="cms-list-search">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        {#- a block is escaped where it is written: its text is printed as it is, or a typed `a&b` would come back as `a&amp;b` -#}
+                        <input type="search" name="{{ search|raw }}" value="{{ block('table_search_value')|trim|raw }}" placeholder="{{ block('table_search_placeholder')|trim|raw }}" autocomplete="off">
+                    </label>
+                </form>
+            {%- endif -%}
+            {%- if tools is not empty -%}<div class="cms-list-tools">{{ tools|raw }}</div>{%- endif -%}
+        </div>
+    {%- endif -%}
+    <div class="table-responsive mb-0">
+        <table class="table table-sm table-list mb-0">
+            <thead><tr>{%- block table_headings -%}{%- endblock -%}</tr></thead>
+            <tbody>
+                {%- block table_rows -%}{%- endblock -%}
+            </tbody>
+        </table>
+    </div>
+{%- endblock -%}
+{%- block table_note -%}{%- endblock -%}
+{%- block table_search -%}{%- endblock -%}
+{%- block table_search_value -%}{%- endblock -%}
+{%- block table_search_placeholder -%}{{- 'filter.search_placeholder'|trans({}, 'cms') -}}{%- endblock -%}
+{%- block table_tools -%}{%- endblock -%}
+{%- block table_foot -%}{%- endblock -%}
+{%- block content_footer -%}
+    {%- set foot = block('table_foot')|trim -%}
+    {#- `pager` (a page of the list, given by the controller: `{total, page, pages, limit}`): the pages, the total and the size of the page (32, 64, 128: the `limit` parameter), as under a list of a section -#}
+    {%- set paged = pager is defined and pager is not null -%}
+    {%- if paged or foot is not empty -%}
+        <div class="card-footer">
+            {%- if paged and pager.pages > 1 -%}
+                {%- set query = app.request.query.all|filter((value, key) => key != 'page') -%}
+                {%- set shown = [1, pager.pages]|merge(range(max(1, pager.page - 2), min(pager.pages, pager.page + 2)))|sort|reduce((carry, n) => n in carry ? carry : carry|merge([n]), []) -%}
+                <nav class="pagination-container my-0 d-inline-block" aria-label="{{ 'pagination.label'|trans({}, 'pagination') }}">
+                    <ul class="pagination my-0">
+                        <li class="page-item{{ pager.page == 1 ? ' disabled' : '' }}"><a class="page-link" rel="prev" href="{{ app.request.pathInfo ~ '?' ~ query|merge({page: pager.page - 1})|url_encode }}"><i class="fa fa-fw fa-angle-double-left me-1"></i>{{ 'pagination.previous'|trans({}, 'pagination') }}</a></li>
+                        {%- for n in shown -%}
+                            {%- if not loop.first and n - shown[loop.index0 - 1] > 1 -%}<li class="page-item disabled"><span class="page-link">…</span></li>{%- endif -%}
+                            <li class="page-item{{ n == pager.page ? ' active' : '' }}"><a class="page-link" href="{{ app.request.pathInfo ~ '?' ~ query|merge({page: n})|url_encode }}"{{ n == pager.page ? ' aria-current="page"' : '' }}>{{ n }}</a></li>
+                        {%- endfor -%}
+                        <li class="page-item{{ pager.page == pager.pages ? ' disabled' : '' }}"><a class="page-link" rel="next" href="{{ app.request.pathInfo ~ '?' ~ query|merge({page: pager.page + 1})|url_encode }}">{{ 'pagination.next'|trans({}, 'pagination') }}<i class="fa fa-fw fa-angle-double-right ms-1"></i></a></li>
+                    </ul>
+                </nav>
+            {%- endif -%}
+            {%- if paged -%}
+                <span class="cms-list-total">{{ 'common.total'|trans({'{count}': pager.total|number_format(0, ',', ' ')}, 'cms') }}</span>
+                {%- set sizes = app.request.query.all|filter((value, key) => key not in ['page', 'limit']) -%}
+                <nav class="cms-page-size" aria-label="{{ 'common.per_page'|trans({}, 'cms') }}">
+                    <span>{{ 'common.per_page'|trans({}, 'cms') }}</span>
+                    {%- for size in [32, 64, 128] -%}
+                        <a href="{{ app.request.pathInfo ~ '?' ~ sizes|merge({limit: size})|url_encode }}"{% if size == pager.limit %} class="active" aria-current="true"{% endif %}>{{ size }}</a>
+                    {%- endfor -%}
+                </nav>
+            {%- else -%}
+                <span class="cms-list-total">{{ foot|raw }}</span>
+            {%- endif -%}
+        </div>
+    {%- endif -%}
+{%- endblock -%}

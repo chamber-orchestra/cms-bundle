@@ -31,7 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class AuditController extends AbstractController
 {
-    private const int PER_PAGE = 50;
+    private const int PER_PAGE = 32; // the sizes of a page as in every list: 32, 64, 128 (`limit`)
 
     public function __construct(
         private readonly Connection $connection,
@@ -71,11 +71,12 @@ final class AuditController extends AbstractController
         }
         $condition = \implode(' AND ', $where);
 
+        $limit = \in_array($request->query->getInt('limit'), [32, 64, 128], true) ? $request->query->getInt('limit') : self::PER_PAGE;
         $total = (int) (\is_numeric($count = $this->connection->fetchOne('SELECT count(*) FROM audit_log a WHERE '.$condition, $params)) ? $count : 0);
-        $pages = \max(1, (int) \ceil($total / self::PER_PAGE));
+        $pages = \max(1, (int) \ceil($total / $limit));
         $page = \min(\max(1, $request->query->getInt('page', 1)), $pages);
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT a.id::text AS id, a.occurred_at, to_char(a.occurred_at, \'YYYY-MM-DD HH24:MI:SS\') AS occurred_text, a.actor, a.action, a.entity_class, a.entity_id, a.entity_label, a.changes, a.ip, a.signature FROM audit_log a WHERE '.$condition.' ORDER BY a.occurred_at DESC, a.id DESC LIMIT '.self::PER_PAGE.' OFFSET '.(($page - 1) * self::PER_PAGE),
+            'SELECT a.id::text AS id, a.occurred_at, to_char(a.occurred_at, \'YYYY-MM-DD HH24:MI:SS\') AS occurred_text, a.actor, a.action, a.entity_class, a.entity_id, a.entity_label, a.changes, a.ip, a.signature FROM audit_log a WHERE '.$condition.' ORDER BY a.occurred_at DESC, a.id DESC LIMIT '.$limit.' OFFSET '.(($page - 1) * $limit),
             $params,
         );
         foreach ($rows as &$row) {
@@ -105,6 +106,7 @@ final class AuditController extends AbstractController
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
+            'pager' => ['total' => $total, 'page' => $page, 'pages' => $pages, 'limit' => $limit],
             'filter' => ['actor' => $actor, 'action' => $action, 'class' => $class, 'q' => $text],
             'actors' => $this->connection->fetchFirstColumn('SELECT DISTINCT actor FROM audit_log ORDER BY actor'),
             'classes' => \array_map(fn (mixed $class): array => ['class' => self::text($class), 'label' => $this->kind(self::text($class))], $this->connection->fetchFirstColumn('SELECT DISTINCT entity_class FROM audit_log ORDER BY entity_class')),
