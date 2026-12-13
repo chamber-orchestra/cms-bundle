@@ -631,6 +631,12 @@ nav:has(> .breadcrumb > li:only-child) {
     text-decoration: none !important;
     line-height: 1.25;
 
+    // the label takes what the number leaves and wraps (it never runs under the number)
+    > span:not(.dash-number) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
     small {
         display: block;
         font-size: 0.72rem;
@@ -649,10 +655,12 @@ a.dash-kpi:hover {
 }
 
 .dash-number {
+    flex: none; // the number keeps its width: the label beside it gives way
     min-width: 2rem;
     font-size: 1.6rem;
     font-weight: 900;
     text-align: right;
+    white-space: nowrap;
 }
 
 .dash-periods {
@@ -745,12 +753,9 @@ a.dash-kpi:hover {
     display: grid;
     gap: 0.75rem;
 
+    // two columns however wide the screen is (the last orders take the whole row)
     @media (width >= 900px) {
         grid-template-columns: repeat(2, 1fr);
-    }
-
-    @media (width >= 1500px) {
-        grid-template-columns: 2fr 1fr 1fr 1fr;
     }
 }
 
@@ -780,10 +785,6 @@ a.dash-kpi:hover {
     &.dash-card-wide {
         @media (width >= 900px) {
             grid-column: 1 / -1;
-        }
-
-        @media (width >= 1500px) {
-            grid-column: auto;
         }
     }
 }
@@ -847,6 +848,7 @@ a.dash-kpi:hover {
     dd {
         margin: 0;
         font-weight: 700;
+        white-space: nowrap;
     }
 }
 
@@ -1026,10 +1028,16 @@ a.dash-kpi:hover {
     display: flex;
     gap: 0;
     margin-bottom: 0.75rem;
+
+    // room between the label and the field (the columns are percentages: padding, not a gap, keeps the sum)
+    > .col-form-label {
+        padding-right: 1.25rem;
+    }
 }
 
 // An image field: the preview (a grey placeholder while there is no picture) takes a quarter of the row (col-3), the upload control the rest (col-9).
 .image-group {
+    flex-wrap: nowrap; // the preview and the control are side by side: with a gutter 25% + 75% would not fit the row and the control fell under the picture
     align-items: flex-start;
     margin-top: 0;
 
@@ -1045,9 +1053,10 @@ a.dash-kpi:hover {
     }
 
     > :not(.image-preview) {
-        flex: 0 0 75%;
-        width: 75%;
-        max-width: 75%;
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        max-width: none;
         height: auto !important;
     }
 
@@ -2034,5 +2043,57 @@ a.cms-row-link {
 
     .cms-filter-open {
         height: var(--cms-list-control-h);
+    }
+}
+
+// A plain list of a page that is no CRUD section (`crud/table.html.twig`): the line of the note above the bar, the search form inside the bar, the tools at its right end.
+.cms-list-card {
+    .cms-list-note {
+        margin: 0;
+        padding: 0.6rem 0.75rem;
+        font-size: 0.82rem;
+        color: var(--cms-muted);
+        border-bottom: 1px solid var(--cms-line);
+    }
+
+    .cms-list-search-form {
+        display: contents;
+    }
+
+    .cms-list-tools {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-left: auto;
+    }
+}
+
+// A form (`crud/create`, `update`) in the card of a list: the fields have room, the row of the buttons is a bar at the bottom of the card that sticks to the bottom of the window.
+.cms-form-card {
+    > .card-body {
+        padding: 1rem 1.25rem;
+    }
+
+    > .card-body form > .row:last-child {
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
+        margin: 1rem -1.25rem -1rem;
+        padding: 0.7rem 1.25rem;
+        background: var(--cms-card);
+        border-top: 1px solid var(--cms-line);
+    }
+}
+
+// The filters of a plain list (the journal): selects, the search and the button in the bar of the list.
+.cms-list-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+
+    .form-select {
+        width: auto;
+        max-width: 14rem;
     }
 }

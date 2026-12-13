@@ -187,7 +187,7 @@ export class Validator {
     _resetCustomValidityMessage(elem) {
         elem.setCustomValidity('');
         const $group = closest(elem, Selector.GROUP);
-        $group.classList.remove(Class.INVALID);
+        $group?.classList.remove(Class.INVALID);
     }
 
     _setElementCustomValidityMessage(elem, errors = []) {
@@ -198,13 +198,13 @@ export class Validator {
 
         // if already set $wrapper
         if (elem.hasAttribute(Aria.DESCRIBED)) {
-            $group.classList.add(Class.INVALID);
+            $group?.classList.add(Class.INVALID);
             this._getElement(elem.getAttribute(Aria.DESCRIBED)).innerHTML = message;
             return;
         }
 
         // attach if not attached yet
-        const $wrapper = next(elem, Selector.FEEDBACK) || $group.querySelector(Selector.FEEDBACK);
+        const $wrapper = next(elem, Selector.FEEDBACK) || $group?.querySelector(Selector.FEEDBACK);
         if (!$wrapper) {
             return;
         }
@@ -214,7 +214,7 @@ export class Validator {
             $wrapper.id = `${elem.name}_error_${(new Date()).getTime()}`;
         }
         elem.setAttribute(Aria.DESCRIBED, $wrapper.id);
-        $group.classList.add(Class.INVALID);
+        $group?.classList.add(Class.INVALID);
     }
 
 

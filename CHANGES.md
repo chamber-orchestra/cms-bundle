@@ -237,3 +237,16 @@ What the 8.2 line adds to `v8.2.0-BETA1` (`aa8f846`): the new admin front end (S
 - **Table `audit_log`**: new columns `ip` and `signature` (migration `Version20261125000001`, `IF NOT EXISTS`). The page shows the address and, with the seals on, whether the line fits its seal;
   `cms:audit:check` checks every line (exit 1 when one does not fit). `AuditWriter::write()` takes the address and makes the id in PHP (`Uuid::v7()`), so that it can be sealed.
 - New translation keys `audit.seal`, `audit.seal_ok`, `audit.seal_broken`, `audit.seal_none`.
+
+## Front end ported from an application (assets only)
+
+No PHP and no database change. After the upgrade rebuild the front-end assets (`aside_controller.js`, the form validator and `utils.js` changed; `live_search_controller.js` is new; `_modern.scss` and `_aside.scss` changed).
+
+- **Menu: a long label** ends with dots; while the pointer (or the focus) is on the item the text slides to its end. `aside_controller.js` measures how far (`measure()`: `--slide`, `--slide-time`, about 40 ms a pixel), `_aside.scss` does the rest; in the rail of icons the fly-out label stays whole.
+- **Dashboard**: the number of a `.dash-kpi` keeps its width (`.dash-number`: `flex: none`, `nowrap`) and the label beside it wraps instead of running under it; `.dash-blocks` is two columns from 900 px however wide the screen is (the four-column layout from 1500 px is gone: the blocks were too narrow for a table).
+- **Forms**: `.form-group.row > .col-form-label` has `padding-right` (the label no longer touches the field); `.image-group` does not wrap and its control takes what the preview leaves (`flex: 1`), so the upload control stays beside the picture instead of falling under it.
+- **Validator**: a field outside any `.form-group` (a sign-in page) no longer throws: `closest()` / `next()` of `component/utils.js` stop at a node that has no `matches` (the document, a text node) and the validator tolerates a missing group.
+- **New Stimulus controller `live-search`**: the search field of a list sends its filter form a moment (350 ms) after the last key, not for a single letter, and gets the focus back after the page is read again. Markup: `<label data-controller="live-search"><input data-live-search-target="input" data-action="input->live-search#type" form="cms-filter-form"></label>`. It does nothing until a template uses it.
+- **New classes for pages that are not CRUD sections** (styles only; the templates that use them come with the PHP / Twig part): `.cms-list-card .cms-list-note` / `.cms-list-search-form` / `.cms-list-tools` (a plain list: the note above the bar, the search form inside it, the tools at its right end), `.cms-form-card` (a form in the card of a list, the row of its buttons a bar that sticks to the bottom of the window), `.cms-list-filters` (selects, the search and the button of a plain list in one row).
+- Left in the application, not general: a `product-lines` controller (a hand-made list of goods of a shop) and a `with` value of `lookup` that sends a `vin` parameter.
+

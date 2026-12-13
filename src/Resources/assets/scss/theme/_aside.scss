@@ -166,8 +166,20 @@ $aside-width: 14rem;
         margin: 0 0 0 0.5rem;
     }
 
+    // A long label ends with dots; while the pointer is on the item the text slides to its end (`aside` controller measures how far: `--slide`, `--slide-time`).
     .nav-link > span:not(.badge) {
         flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .nav-link:hover > span:not(.badge),
+    .nav-link:focus-visible > span:not(.badge) {
+        text-overflow: clip;
+        text-indent: calc(-1 * var(--slide, 0px));
+        transition: text-indent var(--slide-time, 0s) linear 0.25s;
     }
 
     .cms-aside-footer {
@@ -279,6 +291,8 @@ $aside-width: 14rem;
                 background: $fly-bg;
                 color: #fff;
                 white-space: nowrap;
+                overflow: visible; // the label of the rail is whole: no dots, no sliding
+                text-indent: 0 !important;
                 border-radius: 0 var(--cms-radius) var(--cms-radius) 0;
                 box-shadow: 0.25rem 0.25rem 0.75rem rgba(0, 0, 0, 0.3);
             }

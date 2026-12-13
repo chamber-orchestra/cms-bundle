@@ -41,7 +41,7 @@ export const createFragmentFromHtml = (html) => {
 export const next = (element, selector) => {
     do {
         element = element.nextSibling;
-    } while (element && !element.matches(selector));
+    } while (element && !(element.matches?.(selector)));
 
     return element;
 };
@@ -49,7 +49,7 @@ export const next = (element, selector) => {
 export const closest = (element, selector) => {
     do {
         element = element.parentNode;
-    } while (element && !element.matches(selector));
+    } while (element && !(element.matches?.(selector))); // `document` has no `matches`: a field outside any `.form-group` (the sign-in page) ends the walk with null
 
     return element;
 };
