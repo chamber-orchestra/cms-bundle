@@ -65,4 +65,20 @@ final class MarkerFailingStorage implements StorageInterface, VersionAwareStorag
 
         return $this->inner->version($resolvedPath);
     }
+
+    public function removeIfVersion(string $resolvedPath, string $version): bool
+    {
+        \assert($this->inner instanceof VersionAwareStorageInterface);
+        if (\is_file($this->marker)) {
+            throw new \RuntimeException('storage down');
+        }
+
+        return $this->inner->removeIfVersion($resolvedPath, $version);
+    }
+
+    public function downloadIfVersion(string $relativePath, string $targetPath, string $version): void
+    {
+        \assert($this->inner instanceof VersionAwareStorageInterface);
+        $this->inner->downloadIfVersion($relativePath, $targetPath, $version);
+    }
 }

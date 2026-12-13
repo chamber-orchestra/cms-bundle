@@ -14,6 +14,7 @@ namespace Tests\Integrational\Twig;
 use ChamberOrchestra\MenuBundle\Menu\MenuBuilder;
 use ChamberOrchestra\MenuBundle\Navigation\ClosureNavigation;
 use ChamberOrchestra\PaginationBundle\Pagination\View\PaginationView;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -315,6 +316,49 @@ final class KernelRenderTest extends KernelTestCase
             self::assertStringNotContainsString($raw, $html);
         }
         self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt;', $html);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, array<string, mixed>, string}>
+     */
+    public static function formIdCases(): iterable
+    {
+        yield 'form_attr true' => [['form_attr' => true], [], 'form_post'];
+        yield 'string identifier' => [['form_attr' => 'my-form'], [], 'my-form'];
+        yield 'explicit attr.id' => [['form_attr' => true, 'attr' => ['id' => 'explicit']], [], 'explicit'];
+        yield 'nested descendant form_attr' => [[], ['form_attr' => true], 'form_post'];
+    }
+
+    /**
+     * @param array<string, mixed> $rootOptions
+     * @param array<string, mixed> $childOptions
+     */
+    #[DataProvider('formIdCases')]
+    public function testFormStartIdMatchesTheFormAttrOfTheFields(array $rootOptions, array $childOptions, string $expected): void
+    {
+        $twig = $this->twig();
+        /** @var FormFactoryInterface $factory */
+        $factory = self::getContainer()->get('test.form_factory');
+        $form = $factory->createNamedBuilder('post', FormType::class, null, $rootOptions)
+            ->add('title', TextType::class, $childOptions)
+            ->getForm();
+        $html = $twig->createTemplate('{{ form_start(form, {attr: {"data-type": "manual"}}) }}{{ form_widget(form.title) }}{{ form_end(form, {render_rest: false}) }}')->render(['form' => $form->createView()]);
+
+        self::assertStringContainsString(' id="'.$expected.'"', \explode('>', $html, 2)[0]);
+        self::assertStringContainsString('data-type="manual"', $html);
+        self::assertStringContainsString(' form="'.$expected.'"', $html);
+    }
+
+    public function testFormStartKeepsTheNameIdWithoutFormAttr(): void
+    {
+        $twig = $this->twig();
+        /** @var FormFactoryInterface $factory */
+        $factory = self::getContainer()->get('test.form_factory');
+        $form = $factory->createNamedBuilder('post')->add('title', TextType::class)->getForm();
+        $html = $twig->createTemplate('{{ form_start(form) }}{{ form_widget(form.title) }}')->render(['form' => $form->createView()]);
+
+        self::assertStringContainsString(' id="post"', \explode('>', $html, 2)[0]);
+        self::assertStringNotContainsString(' form="', $html);
     }
 
     public function testImageMacroRendersWithTheRealAssetsAndImageBundle(): void

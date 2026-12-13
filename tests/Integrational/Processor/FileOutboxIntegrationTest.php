@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Tests\Integrational\Processor;
 
+use ChamberOrchestra\FileBundle\Events\PreRemoveEvent;
 use ChamberOrchestra\CmsBundle\Events\DeleteEvent;
 use ChamberOrchestra\CmsBundle\Form\Dto\BulkOperationDto;
 use ChamberOrchestra\CmsBundle\Form\Dto\EntityDto;
@@ -155,6 +156,21 @@ final class FileOutboxIntegrationTest extends KernelTestCase
         $this->processor->delete(new EntityDto(TestUploadable::class), $entity);
 
         self::assertFileDoesNotExist($path);
+        self::assertSame(0, $this->outboxRows());
+    }
+
+    public function testDeleteDoesNotRemoveAFileThatReplacedTheOriginalBeforeTheRemoval(): void
+    {
+        $entity = $this->create();
+        $path = $this->dir.$entity->getFilePath();
+        self::getContainer()->get('event_dispatcher')->addListener(PreRemoveEvent::class, static function () use ($path): void {
+            \unlink($path);
+            \file_put_contents($path, 'stored by someone else under the same name');
+        });
+
+        $this->processor->delete(new EntityDto(TestUploadable::class), $entity);
+
+        self::assertSame('stored by someone else under the same name', \file_get_contents($path));
         self::assertSame(0, $this->outboxRows());
     }
 
