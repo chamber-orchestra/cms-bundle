@@ -1,7 +1,8 @@
 {%- import '@ChamberOrchestraCms/macro/html.html.twig' as html %}
 {# @var matcher \ChamberOrchestra\MenuBundle\Matcher\Matcher #}
 {# @var root \ChamberOrchestra\MenuBundle\Menu\ItemInterface #}
-{%- if accessor.access(child) -%}
+{#- an item with the option `visible: false` is not shown (the menu bundle keeps it as the extra `visible`) -#}
+{%- if accessor.access(child) and child.extra('visible') is not same as(false) -%}
     {%- set classes = ["nav-item"] %}
     {%- set active = matcher.current(child) or matcher.ancestor(child) %}
     {%- if active %}
@@ -43,7 +44,7 @@
             <ul class="nav flex-column collapse {{ active ? 'show' }}">
                 {%- for _child in child %}
 
-                    {%- if accessor.access(_child) -%}
+                    {%- if accessor.access(_child) and _child.extra('visible') is not same as(false) -%}
                         {%- set _active = matcher.isCurrent(_child) or matcher.isAncestor(_child) %}
                         <li class="nav-item ">
                             <a href="{{- _child.uri -}}" {#

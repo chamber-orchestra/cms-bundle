@@ -190,6 +190,115 @@ final class KernelRenderTest extends KernelTestCase
         }
     }
 
+    public function testAnItemOfTheMenuThatIsNotVisibleIsNotRendered(): void
+    {
+        $twig = $this->twig();
+        $nav = new ClosureNavigation(static function (MenuBuilder $b): void {
+            $b->add('rehearsals', ['label' => 'Rehearsals', 'route' => 'home']);
+            $b->add('archive', ['label' => 'Closed archive', 'route' => 'article_index', 'visible' => false]);
+            $b->add('scores', ['label' => 'Scores'], false, true)->children()
+                ->add('symphonies', ['label' => 'Symphonies', 'route' => 'home'])
+                ->add('drafts', ['label' => 'Hidden drafts', 'route' => 'article_index', 'visible' => false])
+                ->end();
+        });
+
+        $html = $twig->createTemplate('{{ render_menu(nav, "@ChamberOrchestraCms/menu/sidebar.html.twig") }}')->render(['nav' => $nav]);
+
+        self::assertStringContainsString('Rehearsals', $html);
+        self::assertStringContainsString('Symphonies', $html);
+        self::assertStringNotContainsString('Closed archive', $html, 'an item with visible: false');
+        self::assertStringNotContainsString('Hidden drafts', $html, 'and an item of a group');
+    }
+
+    public function testThePlainListOfAPageHasTheBarTheRowsAndThePagerOfAList(): void
+    {
+        $twig = $this->twig();
+        $page = <<<'TWIG'
+            {% extends '@ChamberOrchestraCms/crud/table.html.twig' %}
+            {% block table_note %}Rehearsals of the season{% endblock %}
+            {% block table_search %}q{% endblock %}
+            {% block table_search_value %}{{ app.request.query.get('q') }}{% endblock %}
+            {% block table_tools %}<a class="btn" href="/new">Add</a>{% endblock %}
+            {% block table_headings %}<th>Work</th>{% endblock %}
+            {% block table_rows %}{% for row in rows %}<tr><td>{{ row }}</td></tr>{% endfor %}{% endblock %}
+            {% block table_foot %}Total: {{ rows|length }}{% endblock %}
+            TWIG;
+
+        $html = $twig->createTemplate($page)->render(['rows' => ['Symphony No. 5', self::EVIL], 'pager' => ['total' => 560, 'page' => 2, 'pages' => 9, 'limit' => 64]]);
+
+        self::assertStringStartsWith('<!doctype html>', $html);
+        self::assertStringContainsString('<p class="cms-list-note">Rehearsals of the season</p>', $html);
+        self::assertMatchesRegularExpression('#<form method="get" action="/article" class="cms-list-search-form" data-type="manual">.*?<input type="search" name="q" value="&lt;img src=x onerror=alert\(1\)&gt;"#s', $html, 'the search of the page, its value escaped once');
+        self::assertStringNotContainsString('&amp;lt;', $html, 'nothing is escaped twice');
+        self::assertStringContainsString('<div class="cms-list-tools"><a class="btn" href="/new">Add</a></div>', $html);
+        self::assertStringContainsString('<thead><tr><th>Work</th></tr></thead>', $html);
+        self::assertStringContainsString('<td>Symphony No. 5</td>', $html);
+        self::assertStringContainsString('<td>&lt;img src=x onerror=alert(1)&gt;</td>', $html);
+        // the pager of a list: the neighbours of the page, the query kept and encoded, the total and the sizes of a page
+        self::assertMatchesRegularExpression('#<a class="page-link" href="/article\?q=%3Cimg[^"]*&amp;page=3">3</a>#', $html);
+        self::assertMatchesRegularExpression('#<li class="page-item active"><a class="page-link" href="[^"]*page=2" aria-current="page">2</a></li>#', $html);
+        self::assertStringContainsString('<li class="page-item disabled"><span class="page-link">…</span></li>', $html, 'a gap before the last page');
+        self::assertMatchesRegularExpression('#<a href="/article\?q=%3Cimg[^"]*&amp;limit=64" class="active" aria-current="true">64</a>#', $html);
+        self::assertMatchesRegularExpression('#<a href="/article\?q=%3Cimg[^"]*&amp;limit=128">128</a>#', $html, 'a change of the size starts from the first page');
+        self::assertStringNotContainsString('<img src=x', $html);
+
+        // without a pager the footer is what the page gives; without a search and tools there is no bar
+        $plain = $twig->createTemplate("{% extends '@ChamberOrchestraCms/crud/table.html.twig' %}{% block table_headings %}<th>Work</th>{% endblock %}{% block table_foot %}Total: 2{% endblock %}")->render();
+        self::assertStringContainsString('<span class="cms-list-total">Total: 2</span>', $plain);
+        self::assertStringNotContainsString('cms-list-bar', $plain);
+        self::assertStringNotContainsString('pagination-container', $plain);
+        self::assertStringNotContainsString('cms-page-size', $plain);
+    }
+
+    public function testTheJournalIsAPlainListWithItsFiltersAndTheRestoreButton(): void
+    {
+        $twig = $this->twig();
+
+        $html = $twig->render('@ChamberOrchestraCms/audit/index.html.twig', [
+            'rows' => [[
+                'id' => '0198a6c2-0000-7000-8000-000000000001', 'occurred_at' => new \DateTimeImmutable('2026-03-04 05:06:07 UTC'), 'actor' => 'conductor@example.com', 'ip' => '10.0.0.0',
+                'action' => 'delete', 'kind' => 'Score', 'entity_label' => self::EVIL, 'changes' => ['title' => ['Moonlight', self::EVIL]], 'sealed' => false, 'deleted' => true,
+            ]],
+            'integrity' => true, 'total' => 70, 'page' => 1, 'pages' => 3,
+            'pager' => ['total' => 70, 'page' => 1, 'pages' => 3, 'limit' => 32],
+            'filter' => ['actor' => 'conductor@example.com', 'action' => 'delete', 'class' => '', 'q' => ''],
+            'actors' => ['conductor@example.com', self::EVIL], 'classes' => [['class' => 'App\\Score', 'label' => 'Score']],
+        ]);
+
+        self::assertStringContainsString('<div class="cms-list-tools"><form method="get" class="cms-list-filters" role="search" data-type="manual">', $html, 'the filters are the tools of the bar');
+        self::assertStringContainsString('<option value="conductor@example.com" selected>', $html);
+        self::assertStringContainsString('<table class="table table-sm table-list mb-0">', $html);
+        self::assertSame(7, \preg_match_all('#<th[ >]#', $html), 'six columns and the one of the button');
+        self::assertStringContainsString('<td class="text-nowrap">04.03.2026 05:06</td>', $html);
+        self::assertStringContainsString('Score: &lt;img src=x onerror=alert(1)&gt;', $html);
+        self::assertStringNotContainsString('<img src=x', $html);
+        /** @var CsrfTokenManagerInterface $csrf */
+        $csrf = self::getContainer()->get('test.csrf_token_manager');
+        self::assertSame(1, \preg_match('#<form method="post" action="/audit/0198a6c2-0000-7000-8000-000000000001/restore" data-type="manual">\s*<input type="hidden" name="_token" value="([^"]+)">#', $html, $restore));
+        self::assertTrue($csrf->isTokenValid(new CsrfToken('audit_restore', $restore[1])));
+        self::assertStringContainsString('cms-page-size', $html, 'the pager of the journal is the pager of every list');
+        self::assertMatchesRegularExpression('#href="/article\?[^"]*page=2"#', $html);
+
+        $empty = $twig->render('@ChamberOrchestraCms/audit/index.html.twig', [
+            'rows' => [], 'integrity' => false, 'total' => 0, 'page' => 1, 'pages' => 1, 'pager' => ['total' => 0, 'page' => 1, 'pages' => 1, 'limit' => 32],
+            'filter' => ['actor' => '', 'action' => '', 'class' => '', 'q' => ''], 'actors' => [], 'classes' => [],
+        ]);
+        self::assertStringContainsString('<td colspan="6"><div class="alert theme-warning text-center mb-0">', $empty, 'an empty journal says so in the table');
+    }
+
+    public function testAFreePageAndTheFormsAreTheCardOfAList(): void
+    {
+        $twig = $this->twig();
+
+        $html = $twig->createTemplate("{% extends '@ChamberOrchestraCms/crud/page.html.twig' %}{% block content_body_inner %}<p>Programme of the evening</p>{% endblock %}")->render();
+
+        self::assertStringContainsString('dash-card dash-card-wide cms-list-card cms-form-card', $html);
+        self::assertStringContainsString('<p>Programme of the evening</p>', $html);
+        foreach (['create', 'view'] as $name) {
+            self::assertStringContainsString('{%- block card_class -%}dash-card dash-card-wide cms-list-card cms-form-card{%- endblock -%}', (string) \file_get_contents(\dirname(__DIR__, 3).'/src/Resources/views/crud/'.$name.'.html.twig'), $name);
+        }
+    }
+
     public function testFormThemeRendersTheFormWithEscapedValues(): void
     {
         $twig = $this->twig();

@@ -32,9 +32,9 @@
     <div class="cms-list-bar">
         {%- if has_filter -%}
             {%- if filter_form.search is defined -%}
-                <label class="cms-list-search">
+                <label class="cms-list-search" data-controller="live-search">
                     <i class="fas fa-search" aria-hidden="true"></i>
-                    <input type="search" form="cms-filter-form" name="{{ filter_form.search.vars.full_name }}" value="{{ filter_form.search.vars.value }}" placeholder="{{ 'filter.search_placeholder'|trans }}" aria-label="{{ 'filter.search'|trans }}" autocomplete="off">
+                    <input type="search" form="cms-filter-form" name="{{ filter_form.search.vars.full_name }}" value="{{ filter_form.search.vars.value }}" placeholder="{{ 'filter.search_placeholder'|trans }}" aria-label="{{ 'filter.search'|trans }}" autocomplete="off" data-live-search-target="input" data-action="input->live-search#type">
                 </label>
             {%- endif -%}
             <button type="button" class="btn btn-outline {{ applied > 0 ? 'theme-primary' : 'theme-secondary' }} cms-filter-open" data-bs-toggle="dialog" data-bs-target="#modal-filter">

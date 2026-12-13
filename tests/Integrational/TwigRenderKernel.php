@@ -81,7 +81,7 @@ final class TwigRenderKernel extends CmsKernel
         $routes->add('cms_logout', '/logout');
         $routes->add('cms_login', '/login')->controller('kernel::index');
         $routes->import($this->getProjectDir().'/vendor/chamber-orchestra/image-bundle/src/Resources/config/routing.php');
-        foreach (['a_toggle' => '/a/{id}/toggle', 'a_copy' => '/a/{id}/copy', 'a_move' => '/a/{id}/move', 'article_update' => '/article/{id}', 'article_show' => '/article/{id}/show', 'article_index' => '/article', 'home' => '/'] as $name => $path) {
+        foreach (['a_toggle' => '/a/{id}/toggle', 'a_copy' => '/a/{id}/copy', 'a_move' => '/a/{id}/move', 'article_update' => '/article/{id}', 'article_show' => '/article/{id}/show', 'article_index' => '/article', 'audit_restore' => '/audit/{id}/restore', 'home' => '/'] as $name => $path) {
             $routes->add($name, $path)->controller('kernel::index');
         }
     }

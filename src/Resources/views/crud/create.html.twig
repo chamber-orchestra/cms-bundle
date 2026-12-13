@@ -6,6 +6,10 @@
 {# @var label_format string #}
 {# @var form_themes array #}
 {%- block page_title -%}{{- (parent_entity_title is defined and parent_entity_title ? parent_entity_title|trans|raw ~ ' • ') ~ (parent_entity_label is defined and parent_entity_label ? parent_entity_label|trans|raw ~ ' • ') ~ title|trans({}, translation_domain)|default(class|humanize) ~ (sub_title is defined and sub_title ? ' • ' ~ sub_title|trans|raw) -}}{%- endblock -%}
+{#- a form is a card of the style of a list: the border, the radius, a margin; the buttons of the form are a bar at the bottom of it (it sticks to the bottom of the window) -#}
+{%- block card_class -%}dash-card dash-card-wide cms-list-card cms-form-card{%- endblock -%}
+{%- block content_header -%}{%- endblock -%}
+{%- block content_footer -%}{%- endblock -%}
 {%- block content_title -%}{{- "common.title.create"|trans -}}{%- endblock -%}
 
 {%- block content_body -%}

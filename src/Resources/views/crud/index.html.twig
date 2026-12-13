@@ -164,9 +164,14 @@
             {%- if value and value.file -%}
                 {%- if value.image -%}
                     {%- set col_attr = col_attr|merge({class: col_attr.class ~ ' table-shrink'}) -%}
-                    <a href="{{ asset(value.uri, 'file') }}" target="_blank">
+                    {#- the first column is the link to the page of the row, a picture too (the generic link below wraps it); in the other columns the picture opens the file -#}
+                    {%- if first_column|default(false) and primary is defined and primary is not null -%}
                         {{- image.fill(value, 160, 90, {class: 'cms-thumb', alt: ''}) -}}
-                    </a>
+                    {%- else -%}
+                        <a href="{{ asset(value.uri, 'file') }}" target="_blank">
+                            {{- image.fill(value, 160, 90, {class: 'cms-thumb', alt: ''}) -}}
+                        </a>
+                    {%- endif -%}
                 {%- else -%}
                     <a href="{{ asset(value.uri, 'file') }}"
                        target="_blank">{{- value.extension|default('file') -}}</a>

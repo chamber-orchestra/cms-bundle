@@ -11,7 +11,7 @@
 </head>
 <body class="min-vh-100 cms-login-page">
 <main class="cms-login">
-    <form method="post" action="{{ path('cms_login') }}" class="cms-login-card" data-type="manual">
+    <form method="post" action="{{ path('cms_login') }}" class="cms-login-card" data-type="manual"> {#- a plain form: the page is read again after the answer, so the error shows and the redirect into the admin happens (the form scripts of the admin would send it by XHR and drop the answer) -#}
         <h1 class="cms-security.title.login">{{ 'security.title.login'|trans }}</h1>
         {%- if error -%}
             <div class="cms-login-error" role="alert">{{ error|trans }}</div>

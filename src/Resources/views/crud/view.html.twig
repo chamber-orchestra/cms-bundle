@@ -9,6 +9,10 @@
     {{- title|trans({}, translation_domain)|default(class|humanize) ~ (entity_label is defined and entity_label ? ' / ' ~ entity_label) -}}
 {%- endblock -%}
 {%- block content_title -%}{{- "common.title.view"|trans -}}{%- endblock -%}
+{#- a page for reading is the same card as a form and a list -#}
+{%- block card_class -%}dash-card dash-card-wide cms-list-card cms-form-card{%- endblock -%}
+{%- block content_header -%}{%- endblock -%}
+{%- block content_footer -%}{%- endblock -%}
 
 {%- block content_body -%}
 {%- endblock -%}
