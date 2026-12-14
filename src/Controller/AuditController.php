@@ -263,6 +263,7 @@ final class AuditController extends AbstractController
     /**
      * Reads with the soft delete filter off for the class and puts the filter back as it was (the classes it was off for, the parameters), whatever the reading does.
      *
+     * @param class-string     $class
      * @param callable(): void $read
      */
     private function readingDeleted(string $class, callable $read): void
@@ -278,7 +279,6 @@ final class AuditController extends AbstractController
         $before = \Closure::bind(fn (): array => $this->parameters, $filter, SQLFilter::class)();
         $disabled = isset($before['disabled']) ? $before['disabled']->value : [];
         $off = \is_array($disabled) && \in_array($class, $disabled, true);
-        /* @var class-string $class */
         $filter->disableForEntity($class);
         try {
             $read();
